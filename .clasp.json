@@ -1,0 +1,23 @@
+{
+  "scriptId": "16rpIj9WNCazBQ3Wk2SdxIQh83dt1B60ZwTa752BJb1QkNCwzpjE-n1Cz",
+  "rootDir": "",
+  "scriptExtensions": [
+    ".js",
+    ".gs"
+  ],
+  "htmlExtensions": [
+    ".html"
+  ],
+  "jsonExtensions": [
+    ".json"
+  ],
+  "filePushOrder": [
+    "Database.js",
+    "Auth.js",
+    "Proyek.js",
+    "Keuangan.js",
+    "Dividen.js",
+    "Master.js"
+  ],
+  "skipSubdirectories": false
+}

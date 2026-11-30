@@ -1,0 +1,2078 @@
+<!-- Admin.html -->
+<!-- ===== BLOK: LAYOUT_APP ===== -->
+  <div id="halaman-app" class="app-layout sembunyi">
+    <div class="app-layout-frame">
+      <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand-wrap desktop-only">
+          <div class="brand-logo-circle" style="background: transparent; box-shadow: none; width: 40px; height: 40px;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Logo_Bhaskara_Solusindo_Utama_Fix.jpg/250px-Logo_Bhaskara_Solusindo_Utama_Fix.jpg" alt="Logo Bhaskara" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
+          </div>
+          <div class="brand-name-group">
+            <div class="brand-name-main">Bhaskara</div>
+            <div class="brand-name-sub">Solusindo Utama</div>
+          </div>
+        </div>
+        
+        <div class="sidebar-pill-badge desktop-only">
+          <span class="pill-dot-live"></span>
+          <span class="pill-badge-text">Sistem Operasional Aktif</span>
+        </div>
+        
+        <div class="nav-menu" id="nav-menu">
+          <!-- Kategori 1: Ringkasan Utama -->
+          <div class="nav-section-label desktop-only">
+            <span class="dot-indicator dot-blue"></span>
+            <span>Ringkasan Utama</span>
+          </div>
+          <a href="javascript:void(0)" class="nav-item aktif" onclick="bukaMenu('m1-dashboard', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-dashboard"></use></svg>
+              <span>Dashboard</span>
+            </div>
+          </a>
+
+          <!-- Kategori 2: Operasional & Proyek -->
+          <div class="nav-section-label desktop-only mt-3">
+            <span class="dot-indicator dot-red"></span>
+            <span>Operasional &amp; Proyek</span>
+          </div>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m6-proyek', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-briefcase"></use></svg>
+              <span>Data Proyek</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m4-aruskas', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-wallet"></use></svg>
+              <span>Buku Arus Kas</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m16-operasional', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-coins"></use></svg>
+              <span>Pengeluaran Operasional</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m9-invoice', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-receipt"></use></svg>
+              <span>Invoice Tagihan</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m10-aset', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-building"></use></svg>
+              <span>Daftar Aset</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m14-persediaan', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-package"></use></svg>
+              <span>Persediaan Barang</span>
+            </div>
+          </a>
+
+          <!-- Kategori 3: Sekutu & Permodalan -->
+          <div class="nav-section-label desktop-only mt-3">
+            <span class="dot-indicator dot-amber"></span>
+            <span>Sekutu &amp; Modal</span>
+          </div>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m2-sekutupasif', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-user-check"></use></svg>
+              <span>Sekutu Pasif (30%)</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m2-sekutuaktif', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-user-cog"></use></svg>
+              <span>Sekutu Aktif (50%)</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m3-modal', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-landmark"></use></svg>
+              <span>Pencatatan Modal</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m5-dividen', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-pie-chart"></use></svg>
+              <span>Pembagian Dividen</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m13-penarikandividen', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-banknote"></use></svg>
+              <span>Riwayat Penarikan Deviden</span>
+            </div>
+          </a>
+
+          <!-- Kategori 4: Kepatuhan & Sistem -->
+          <div class="nav-section-label desktop-only mt-3">
+            <span class="dot-indicator dot-green"></span>
+            <span>Kepatuhan &amp; Web</span>
+          </div>
+          <a href="javascript:void(0)" class="nav-item" onclick="bukaMenu('m7-pajak', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-file-percent"></use></svg>
+              <span>Kewajiban Pajak</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item admin-only" onclick="bukaMenu('m8-web', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-globe"></use></svg>
+              <span>Web Profil CV</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item admin-only" onclick="bukaMenu('m11-user', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-shield-user"></use></svg>
+              <span>Control User</span>
+            </div>
+          </a>
+          <a href="javascript:void(0)" class="nav-item" id="nav-item-profil" onclick="bukaMenu('m12-profil', this)">
+            <div class="nav-item-left">
+              <svg><use href="#icon-user"></use></svg>
+              <span>Profil Saya</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="sidebar-footer desktop-only">
+          <div class="sidebar-user-card" onclick="bukaMenu('m12-profil')" style="cursor: pointer;" title="Klik untuk membuka Profil Saya">
+            <div class="user-avatar-initial" id="sidebar-avatar-char">A</div>
+            <div class="flex-1" style="min-width:0; overflow:hidden;">
+              <div class="font-bold text-sm" style="white-space:nowrap; text-overflow:ellipsis; overflow:hidden;" id="sidebar-user-nama">Admin CV</div>
+              <div class="text-xs text-redup" id="sidebar-user-role">Sistem Internal</div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main class="main-content">
+        <header class="topbar flex-between">
+          <div class="topbar-search desktop-only">
+            <svg class="search-icon"><use href="#icon-search"></use></svg>
+            <input type="text" placeholder="Cari transaksi, proyek, sekutu..." id="global-search" oninput="cariGlobal(this.value)">
+          </div>
+          <div class="topbar-title mobile-only" id="topbar-title-mobile">Sistem Manajemen CV</div>
+          <div class="topbar-title sembunyi" id="topbar-title">OPERASIONAL CV</div>
+          
+          <div class="topbar-right flex-center gap-3">
+            <button type="button" class="topbar-icon-btn admin-only desktop-only" title="Pengaturan Web Profil CV" onclick="bukaMenu('m8-web', this)">
+              <svg><use href="#icon-globe"></use></svg>
+            </button>
+            
+            <div class="user-profile-pill flex-center gap-2" onclick="bukaMenu('m12-profil')" style="cursor: pointer;" title="Buka Halaman Profil Saya">
+              <div class="user-avatar-initial" id="topbar-avatar-char" style="width:28px; height:28px; font-size:12px;">A</div>
+              <div class="user-name-box desktop-only">
+                <div class="user-name-text font-bold" id="topbar-user-nama">Memuat...</div>
+                <div class="user-role-text text-xs text-redup" id="topbar-user-role">Administrator</div>
+              </div>
+            </div>
+
+            <!-- Tombol Logout Pojok Kanan Atas -->
+            <button type="button" class="btn-logout-topbar" onclick="prosesLogout()" title="Keluar dari Akun (Logout)">
+              <svg><use href="#icon-logout"></use></svg>
+              <span class="desktop-only">Logout</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="content-area">
+          
+          <!-- M1: Dashboard Operasional Terpadu -->
+          <div id="m1-dashboard" class="menu-section">
+            <!-- Header Operasional & Quick Action Bar -->
+            <div class="flex-between flex-wrap gap-4 mb-5">
+              <div>
+                <h2 class="judul-halaman">Dashboard Operasional CV</h2>
+                <p class="text-redup">Ringkasan keuangan, progres proyek berjalan, dan likuiditas kas CV Bhaskara Solusindo.</p>
+              </div>
+              <div class="flex-center flex-wrap gap-2">
+                <button type="button" class="btn btn-excel btn-sm flex-center gap-1 desktop-only" onclick="eksporExcelMenu('master_semua')" title="Download Seluruh Laporan Database ke Excel">
+                  <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                  <span>Download Master Excel</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm admin-only desktop-only" id="btn-sinkron-db" onclick="prosesSinkronDatabase()" title="Sinkronkan struktur database Spreadsheet dengan Website">
+                  <svg style="width:14px;height:14px;"><use href="#icon-refresh-cw"></use></svg> Sinkronkan Database
+                </button>
+                <button type="button" class="btn btn-outline btn-sm desktop-only" onclick="muatDashboard(true)" title="Segarkan Data Dashboard">
+                  Segarkan
+                </button>
+                <button type="button" class="btn btn-outline btn-sm admin-only" onclick="bukaModalArusKas()">
+                  + Catat Kas
+                </button>
+                <button type="button" class="btn btn-utama btn-sm admin-only" onclick="bukaFormProyek()">
+                  + Tambah Proyek
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris 1: 3 Kartu Arus Kas Utama (Pemasukan, Pengeluaran, Saldo Kas) -->
+            <div class="grid grid-3 mb-4">
+              <!-- Card 1: Total Pemasukan -->
+              <div class="radesign-card">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Pemasukan</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-trending-up"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dash-tot-masuk-card" style="color: #2563EB;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Arus Kas Masuk &amp; Omset</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Total Penerimaan Kas</span>
+                  <span class="strip-val" id="dash-tot-masuk">Rp 0</span>
+                </div>
+              </div>
+
+              <!-- Card 2: Total Pengeluaran -->
+              <div class="radesign-card">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Pengeluaran</span>
+                    <div class="card-icon-badge badge-red-soft">
+                      <svg><use href="#icon-trending-down"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dash-tot-keluar" style="color: #DC2626;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend down">Belanja Operasional &amp; Proyek</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-red flex-between">
+                  <span>Pengeluaran Berjalan</span>
+                  <span class="strip-val" id="dash-tot-keluar-sub">Rp 0</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Saldo Kas Bersih -->
+              <div class="radesign-card">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Saldo Kas Bersih</span>
+                    <div class="card-icon-badge badge-green-soft">
+                      <svg><use href="#icon-wallet"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dash-kas" style="color: #059669;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Likuiditas Kas Tersedia</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-green flex-between">
+                  <span>Pemasukan &minus; Pengeluaran</span>
+                  <span class="strip-val font-bold" id="dash-saldo-strip" style="color: #059669;">Kas Riil</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Baris 2: 2 Kartu Kinerja Bisnis & Operasional (Laba Bersih & Proyek Berjalan) -->
+            <div class="grid grid-2 mb-6">
+              <!-- Card 4: Total Laba Bersih Setelah Pajak -->
+              <div class="radesign-card">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Laba Bersih Proyek</span>
+                    <div class="card-icon-badge badge-amber-soft">
+                      <svg><use href="#icon-coins"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dash-modal" style="color: #D97706;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="dash-laba-sub">Setelah Dipotong Pajak</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-amber flex-between">
+                  <span>Total Beban Pajak</span>
+                  <span class="strip-val" id="dash-daily-comments">Rp 0</span>
+                </div>
+              </div>
+
+              <!-- Card 5: Proyek Berjalan -->
+              <div class="radesign-card">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Proyek Berjalan</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-briefcase"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dash-proyek">0 Proyek</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Kontrak Aktif Terjadwal</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Total Modal Disetor</span>
+                  <span class="strip-val" id="dash-laba">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle Section: Curve & Goals -->
+            <div class="grid grid-curve-goals mb-6">
+              <!-- Tren Arus Kas Card -->
+              <div class="curve-card">
+                <div class="flex-between flex-wrap gap-2 mb-3">
+                  <div class="flex-center gap-2">
+                    <svg class="text-utama" style="width:18px;height:18px;"><use href="#icon-curve"></use></svg>
+                    <h3 class="curve-title">Tren Arus Kas (Pemasukan vs Pengeluaran)</h3>
+                  </div>
+                  <div class="flex-center gap-3 flex-wrap">
+                    <div class="flex-center gap-2 text-xs text-redup desktop-only">
+                      <span class="flex-center gap-1"><span style="width:8px;height:8px;border-radius:50%;background:#2563EB;display:inline-block;"></span> Masuk</span>
+                      <span class="flex-center gap-1"><span style="width:8px;height:8px;border-radius:50%;background:#EF4444;display:inline-block;"></span> Keluar</span>
+                      <span class="flex-center gap-1"><span style="width:8px;height:8px;border-radius:50%;background:#F59E0B;display:inline-block;"></span> Saldo</span>
+                    </div>
+                    <div class="chart-rentang-group">
+                      <button type="button" class="btn-chart-rentang" data-rentang="1M" onclick="gantiRentangTrendKas('1M', this)">1 Minggu</button>
+                      <button type="button" class="btn-chart-rentang" data-rentang="1B" onclick="gantiRentangTrendKas('1B', this)">1 Bulan</button>
+                      <button type="button" class="btn-chart-rentang" data-rentang="3B" onclick="gantiRentangTrendKas('3B', this)">3 Bulan</button>
+                      <button type="button" class="btn-chart-rentang aktif" data-rentang="1T" onclick="gantiRentangTrendKas('1T', this)">1 Tahun</button>
+                    </div>
+                    <button type="button" class="btn btn-teks btn-sm" onclick="bukaMenu('m4-aruskas')">
+                      Buku Kas &rarr;
+                    </button>
+                  </div>
+                </div>
+
+                <div class="chart-curve-container">
+                  <div class="curve-pin" id="curve-pin">
+                    <div class="pin-title">Saldo Kas: Rp 0</div>
+                    <div class="pin-date">Hari Ini</div>
+                  </div>
+                  <canvas id="chart-aruskas"></canvas>
+                </div>
+              </div>
+
+              <!-- Target & Kinerja CV Card -->
+              <div class="goals-card">
+                <div class="flex-between mb-4">
+                  <div class="flex-center gap-2">
+                    <svg class="text-utama" style="width:18px;height:18px;"><use href="#icon-trophy"></use></svg>
+                    <h3 class="goals-title">Target &amp; Kinerja CV</h3>
+                  </div>
+                  <button type="button" class="btn btn-teks btn-sm" onclick="bukaMenu('m6-proyek')">
+                    Detail &rarr;
+                  </button>
+                </div>
+
+                <div class="goal-list">
+                  <!-- Goal 1: Rasio Likuiditas Kas -->
+                  <div class="goal-item mb-5">
+                    <div class="flex-between text-sm mb-2">
+                      <span class="font-bold text-dark">Rasio Kas Masuk</span>
+                      <span class="text-redup text-xs" id="goal-val-1">Rp 0</span>
+                    </div>
+                    <div class="goal-track">
+                      <div class="goal-fill fill-blue" id="goal-bar-1" style="width: 0%;">
+                        <span class="goal-thumb thumb-blue"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Goal 2: Realisasi Belanja Operasional -->
+                  <div class="goal-item mb-5">
+                    <div class="flex-between text-sm mb-2">
+                      <span class="font-bold text-dark">Realisasi Belanja</span>
+                      <span class="text-redup text-xs" id="goal-val-2">Rp 0</span>
+                    </div>
+                    <div class="goal-track">
+                      <div class="goal-fill fill-red" id="goal-bar-2" style="width: 0%;">
+                        <span class="goal-thumb thumb-red"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Goal 3: Penyelesaian Proyek -->
+                  <div class="goal-item">
+                    <div class="flex-between text-sm mb-2">
+                      <span class="font-bold text-dark">Progres Kontrak Proyek</span>
+                      <span class="text-redup text-xs" id="goal-val-3">0 Proyek</span>
+                    </div>
+                    <div class="goal-track">
+                      <div class="goal-fill fill-amber" id="goal-bar-3" style="width: 0%;">
+                        <span class="goal-thumb thumb-amber"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Section: Ringkasan Proyek & Status Pajak Terkini -->
+            <div class="grid grid-2">
+              <!-- Panel Proyek Berjalan & Belanja Harian -->
+              <div class="kartu radesign-panel">
+                <div class="flex-between mb-3">
+                  <div>
+                    <h3 class="judul-kartu">Proyek Berjalan &amp; Belanja</h3>
+                    <p class="text-xs text-redup">Pantauan belanja harian &amp; laba proyek</p>
+                  </div>
+                  <div class="flex-center gap-2">
+                    <button type="button" class="btn btn-excel btn-sm" onclick="eksporExcelMenu('proyek')" title="Download Data Proyek ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Excel</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="bukaMenu('m6-proyek')">Semua Proyek &rarr;</button>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="tabel tabel-ringkas w-100 text-sm card-table-mobile" id="tabel-dash-proyek">
+                    <thead>
+                      <tr>
+                        <th>Proyek &amp; Klien</th>
+                        <th class="text-right">Nilai Kontrak</th>
+                        <th class="text-right">Belanja</th>
+                        <th class="text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dash-tabel-proyek">
+                      <tr><td colspan="4" class="text-center py-4">Memuat data proyek...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Panel Perpajakan Terkini -->
+              <div class="kartu radesign-panel">
+                <div class="flex-between mb-3">
+                  <div>
+                    <h3 class="judul-kartu">Status Perpajakan Terkini</h3>
+                    <p class="text-xs text-redup">Kewajiban setor &amp; lapor pajak masa CV</p>
+                  </div>
+                  <div class="flex-center gap-2">
+                    <button type="button" class="btn btn-excel btn-sm" onclick="eksporExcelMenu('pajak')" title="Download Status Pajak ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Excel</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="bukaMenu('m7-pajak')">Kelola Pajak &rarr;</button>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="tabel tabel-ringkas w-100 text-sm card-table-mobile" id="tabel-dash-pajak">
+                     <thead>
+                        <tr>
+                           <th>Jenis Pajak</th>
+                           <th>Masa</th>
+                           <th class="text-right">Nominal</th>
+                           <th>Status</th>
+                        </tr>
+                     </thead>
+                     <tbody id="dash-tabel-pajak">
+                        <tr><td colspan="4" class="text-center py-4">Memuat data...</td></tr>
+                     </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <!-- M16: Pengeluaran Operasional -->
+        <div id="m16-operasional" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap gap-4 mb-4">
+            <div>
+              <h2 class="judul-halaman flex-center gap-2" style="justify-content: flex-start;">
+                <svg style="width: 24px; height: 24px; color: #DC2626;"><use href="#icon-coins"></use></svg>
+                <span>Pengeluaran Operasional</span>
+              </h2>
+              <p class="text-redup text-sm mt-1">Pencatatan dan rekapitulasi beban operasional, administrasi kantor, utilitas, gaji, dan biaya rutin non-proyek yang tersinkron langsung ke Buku Arus Kas.</p>
+            </div>
+            <div class="flex-center flex-wrap gap-2">
+              <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('operasional')" title="Download Pengeluaran Operasional ke Excel">
+                <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                <span>Download Excel</span>
+              </button>
+              <button type="button" class="btn btn-outline btn-sm flex-center gap-1" onclick="muatOperasional(true)" title="Segarkan Data Operasional">
+                <svg style="width: 14px; height: 14px;"><use href="#icon-refresh-cw"></use></svg>
+                <span>Segarkan</span>
+              </button>
+              <button type="button" class="btn btn-utama btn-sm admin-only flex-center gap-1" onclick="bukaModalOperasional()">
+                <span>+ Catat Biaya Operasional</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ringkasan Statistik Biaya Operasional -->
+          <div class="grid grid-4 mb-4 gap-4">
+             <div class="kartu p-4" style="border-left: 4px solid #EF4444;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Biaya Operasional</div>
+               <h3 class="text-2xl font-bold" id="ops-tot-pengeluaran" style="color: #DC2626;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="ops-count-transaksi">0 Transaksi Tercatat</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Operasional CV</div>
+               <h3 class="text-2xl font-bold" id="ops-tot-kantor" style="color: #2563EB;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1">Gaji, utilitas &amp; sewa kantor</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #8B5CF6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Administrasi &amp; Kantor</div>
+               <h3 class="text-2xl font-bold" id="ops-tot-admin" style="color: #6D28D9;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1">ATK, bank, domain &amp; perizinan</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #F59E0B;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Rata-rata / Bulan</div>
+               <h3 class="text-2xl font-bold" id="ops-rata-bulanan" style="color: #D97706;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="ops-strip-bulan">Estimasi beban rutin bulanan</div>
+             </div>
+          </div>
+
+          <!-- Filter Bar Horizontal Menu Pengeluaran Operasional -->
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+            <input type="text" id="cari-operasional" class="input input-search" placeholder="Cari keterangan, kategori atau item operasional..." onkeyup="saringOperasional()">
+            <select id="filter-bulan-operasional" class="input select-filter" onchange="saringOperasional()">
+              <option value="">Semua Bulan</option>
+            </select>
+            <select id="filter-kat-operasional" class="input select-filter" onchange="saringOperasional()">
+              <option value="">Semua Kategori Operasional</option>
+              <option value="Operasional CV">Operasional CV</option>
+              <option value="Administrasi & Kantor">Administrasi &amp; Kantor</option>
+              <option value="Lain-lain">Lain-lain</option>
+            </select>
+          </div>
+
+          <!-- Tabel Data Pengeluaran Operasional -->
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-operasional">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kategori</th>
+                  <th>Item Kebutuhan</th>
+                  <th>Keterangan / Keperluan</th>
+                  <th class="text-center" style="width: 70px;">Qty</th>
+                  <th class="text-right">Harga Satuan</th>
+                  <th class="text-right">Total Nominal</th>
+                  <th class="admin-only text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-operasional">
+                <tr><td colspan="8" class="text-center py-4">Memuat data pengeluaran operasional...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- M6: Proyek (Menu Utama) -->
+        <div id="m6-proyek" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap mb-4 gap-4">
+             <div>
+                 <h2 class="judul-halaman">Data Proyek</h2>
+                 <p class="text-redup">Kelola daftar kontrak kerja dan progres.</p>
+             </div>
+             <div class="flex-center flex-wrap gap-2">
+                 <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('proyek')" title="Download Data Proyek ke Excel">
+                   <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                   <span>Download Excel</span>
+                 </button>
+                 <button class="btn btn-utama admin-only" onclick="bukaFormProyek()">+ Tambah Proyek</button>
+             </div>
+          </div>
+
+          <!-- 3 Kartu Ringkasan Keuangan Proyek (Total Penerimaan, Total Pengeluaran, Sisa Kas Proyek) -->
+          <div class="grid grid-3 mb-4">
+            <!-- Card 1: Total Kas Masuk Riil Proyek -->
+            <div class="radesign-card" style="border-left: 4px solid #2563EB;">
+              <div class="radesign-card-top">
+                <div class="radesign-card-head">
+                  <span class="card-title">Kas Masuk Riil Proyek</span>
+                  <div class="card-icon-badge badge-blue-soft">
+                    <svg><use href="#icon-trending-up"></use></svg>
+                  </div>
+                </div>
+                <div class="card-big-num" id="proyek-tot-penerimaan" style="color: #2563EB;">Rp 0</div>
+                <div class="card-sub-stats">
+                  <span class="stat-trend up" id="proyek-sub-penerimaan">Kas Riil Diterima dari Proyek</span>
+                </div>
+              </div>
+              <div class="radesign-card-strip strip-blue flex-between">
+                <span>Nilai Kontrak Terjadwal</span>
+                <span class="strip-val font-bold" id="proyek-count-aktif">Rp 0 (0 Proyek)</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Total Pengeluaran Proyek -->
+            <div class="radesign-card" style="border-left: 4px solid #EF4444;">
+              <div class="radesign-card-top">
+                <div class="radesign-card-head">
+                  <span class="card-title">Total Pengeluaran Proyek</span>
+                  <div class="card-icon-badge badge-red-soft">
+                    <svg><use href="#icon-trending-down"></use></svg>
+                  </div>
+                </div>
+                <div class="card-big-num" id="proyek-tot-pengeluaran" style="color: #DC2626;">Rp 0</div>
+                <div class="card-sub-stats">
+                  <span class="stat-trend down" id="proyek-sub-pengeluaran">Belanja Operasional Proyek</span>
+                </div>
+              </div>
+              <div class="radesign-card-strip strip-red flex-between">
+                <span>Material, Upah &amp; Operasional</span>
+                <span class="strip-val font-bold" id="proyek-count-belanja">0 Transaksi Belanja</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Sisa Kas Proyek -->
+            <div class="radesign-card" style="border-left: 4px solid #10B981;">
+              <div class="radesign-card-top">
+                <div class="radesign-card-head">
+                  <span class="card-title">Sisa Kas Proyek</span>
+                  <div class="card-icon-badge badge-green-soft">
+                    <svg><use href="#icon-wallet"></use></svg>
+                  </div>
+                </div>
+                <div class="card-big-num" id="proyek-sisa-kas" style="color: #059669;">Rp 0</div>
+                <div class="card-sub-stats">
+                  <span class="stat-trend up" id="proyek-sub-sisa">Surplus / Sisa Anggaran Kas</span>
+                </div>
+              </div>
+              <div class="radesign-card-strip strip-green flex-between">
+                <span>Kas Masuk Riil &minus; Belanja</span>
+                <span class="strip-val font-bold" id="proyek-strip-sisa" style="color: #059669;">Surplus Kas</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+              <input type="text" id="cari-proyek" class="input input-search" placeholder="Cari nama proyek atau klien..." onkeyup="saringProyek()">
+              <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('proyek')">
+                <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+              </button>
+              <select id="filter-bulan-proyek" class="input select-filter" onchange="saringProyek()">
+                  <option value="">Semua Bulan</option>
+              </select>
+              <select id="filter-status-proyek" class="input select-filter" onchange="saringProyek()">
+                  <option value="">Semua Proyek</option>
+                  <option value="landing page">⭐ Tampil di Landing Page Saja</option>
+                  <option value="Perencanaan">Perencanaan</option>
+                  <option value="Berjalan">Berjalan</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Lunas">Lunas</option>
+                  <option value="Dibatalkan">Dibatalkan</option>
+              </select>
+          </div>
+
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-proyek">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width: 50px;" title="Tampilkan di Landing Page (Bintang)">⭐</th>
+                  <th>Nama Proyek</th>
+                  <th>Klien</th>
+                  <th class="text-right">Nilai Kontrak</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-proyek">
+                 <!-- JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- M4: Arus Kas -->
+        <div id="m4-aruskas" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap mb-4 gap-4">
+             <div>
+                 <h2 class="judul-halaman">Arus Kas</h2>
+                 <p class="text-redup">Pencatatan transaksi harian pemasukan dan pengeluaran.</p>
+             </div>
+             <div class="flex-center flex-wrap gap-2">
+                 <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('aruskas')" title="Download Buku Arus Kas ke Excel">
+                   <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                   <span>Download Excel</span>
+                 </button>
+                 <button class="btn btn-utama admin-only" onclick="bukaFormArusKas()">+ Tambah Transaksi</button>
+             </div>
+          </div>
+          
+          <!-- Ringkasan Statistik Arus Kas (Model Persediaan) -->
+          <div class="grid grid-4 mb-4 gap-4">
+             <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Pemasukan Kas</div>
+               <h3 class="text-2xl font-bold" id="kas-tot-masuk" style="color: #2563EB;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="kas-count-masuk">0 Transaksi Penerimaan</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #EF4444;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Pengeluaran Kas</div>
+               <h3 class="text-2xl font-bold" id="kas-tot-keluar" style="color: #DC2626;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="kas-count-keluar">0 Transaksi Pengeluaran</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #8B5CF6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Belanja Proyek (Kas)</div>
+               <h3 class="text-2xl font-bold" id="kas-tot-proyek" style="color: #6D28D9;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="kas-count-proyek">Pengeluaran Khusus Proyek</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #10B981;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Saldo Kas Bersih</div>
+               <h3 class="text-2xl font-bold" id="kas-saldo-bersih" style="color: #059669;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="kas-sub-saldo">Pemasukan &minus; Pengeluaran</div>
+             </div>
+          </div>
+
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+              <input type="text" id="cari-aruskas" class="input input-search" placeholder="Cari keterangan, item, proyek, atau nominal..." onkeyup="saringArusKas()">
+              <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('aruskas')">
+                <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+              </button>
+              <select id="filter-bulan-aruskas" class="input select-filter" onchange="saringArusKas()">
+                  <option value="">Semua Bulan</option>
+              </select>
+              <select id="filter-jenis-aruskas" class="input select-filter" onchange="onUbahFilterJenisKas()">
+                  <option value="">Semua Jenis</option>
+                  <option value="Pemasukan">Pemasukan</option>
+                  <option value="Pengeluaran (Belanja)">Pengeluaran (Belanja)</option>
+              </select>
+              <select id="filter-kategori-aruskas" class="input select-filter" onchange="saringArusKas()">
+                  <option value="">Semua Kategori</option>
+                  <option value="Proyek">Proyek</option>
+                  <option value="Operasional CV">Operasional CV</option>
+                  <option value="Administrasi & Kantor">Administrasi &amp; Kantor</option>
+                  <option value="Pajak & Legalitas">Pajak &amp; Legalitas</option>
+                  <option value="Pendapatan Proyek">Pendapatan Proyek</option>
+                  <option value="Pendapatan Operasional / Usaha">Pendapatan Operasional / Usaha</option>
+                  <option value="Pemasukan Lain-lain">Pemasukan Lain-lain</option>
+                  <option value="Lain-lain">Lain-lain</option>
+              </select>
+          </div>
+          
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-aruskas">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Jenis</th>
+                  <th>Kategori</th>
+                  <th>Keterangan</th>
+                  <th class="text-center" style="width: 70px;">Qty</th>
+                  <th class="text-right">Harga Satuan</th>
+                  <th class="text-right">Total Nominal</th>
+                  <th class="admin-only text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-aruskas"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- M9: Invoice Tagihan -->
+        <div id="m9-invoice" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap mb-4 gap-4">
+             <div>
+                 <h2 class="judul-halaman">Faktur &amp; Invoice Tagihan</h2>
+                 <p class="text-redup">Buat, kelola, dan cetak invoice resmi CV Bhaskara Solusindo Utama (Non-PKP).</p>
+             </div>
+             <div class="flex-center flex-wrap gap-2">
+                 <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('invoice')" title="Download Data Invoice ke Excel">
+                   <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                   <span>Download Excel</span>
+                 </button>
+                 <button class="btn btn-utama admin-only" onclick="bukaFormInvoice()">+ Buat Invoice Baru</button>
+             </div>
+          </div>
+          
+          <!-- Ringkasan Statistik Invoice (Model Persediaan) -->
+          <div class="grid grid-3 mb-4 gap-4">
+             <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Nilai Tagihan</div>
+               <h3 class="text-2xl font-bold" id="invoice-tot-tagihan" style="color: #2563EB;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="invoice-count-semua">0 Invoice Tercatat</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #10B981;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Tagihan Lunas</div>
+               <h3 class="text-2xl font-bold" id="invoice-tot-lunas" style="color: #059669;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="invoice-count-lunas">0 Invoice Lunas</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #F59E0B;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Belum Lunas / Piutang</div>
+               <h3 class="text-2xl font-bold" id="invoice-tot-piutang" style="color: #D97706;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1" id="invoice-count-piutang">0 Invoice Menunggu Bayar</div>
+             </div>
+          </div>
+
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+              <input type="text" id="cari-invoice" class="input input-search" placeholder="Cari no invoice, pelanggan, atau pekerjaan..." onkeyup="saringInvoice()">
+              <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('invoice')">
+                <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+              </button>
+              <select id="filter-bulan-invoice" class="input select-filter" onchange="saringInvoice()">
+                  <option value="">Semua Bulan</option>
+              </select>
+              <select id="filter-status-invoice" class="input select-filter" onchange="saringInvoice()">
+                  <option value="">Semua Status</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Terkirim">Terkirim</option>
+                  <option value="Lunas">Lunas</option>
+              </select>
+          </div>
+
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-invoice">
+              <thead>
+                <tr>
+                  <th>No. Invoice</th>
+                  <th>Tanggal</th>
+                  <th>Kepada Yth.</th>
+                  <th>Deskripsi Pekerjaan</th>
+                  <th class="text-right">Total Tagihan</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-invoice">
+                <!-- JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- M10: Daftar Aset & Inventaris Perusahaan -->
+        <div id="m10-aset" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap mb-4 gap-4">
+             <div>
+                 <h2 class="judul-halaman">Daftar Aset &amp; Inventaris Perusahaan</h2>
+                 <p class="text-redup">Pencatatan, pemantauan status, kondisi, penanggung jawab, dan nilai perolehan seluruh aset CV.</p>
+             </div>
+             <div class="flex-center flex-wrap gap-2">
+                 <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('aset')" title="Download Daftar Aset ke Excel">
+                   <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                   <span>Download Excel</span>
+                 </button>
+                 <button class="btn btn-utama admin-only" onclick="bukaFormAset()">+ Tambah Aset Baru</button>
+             </div>
+          </div>
+
+          <!-- Ringkasan Statistik Aset -->
+          <div class="grid grid-4 mb-4 gap-4">
+             <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Unit Aset</div>
+               <h3 class="text-2xl font-bold" id="aset-tot-unit" style="color: #1E293B;">0 Unit</h3>
+               <div class="text-xs text-redup mt-1">Seluruh barang &amp; alat kerja</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #8B5CF6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Nilai Perolehan</div>
+               <h3 class="text-2xl font-bold" id="aset-tot-nilai" style="color: #6D28D9;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1">Akumulasi harga beli aset</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #10B981;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Kondisi Baik</div>
+               <h3 class="text-2xl font-bold" id="aset-tot-baik" style="color: #059669;">0 Unit</h3>
+               <div class="text-xs text-redup mt-1">Siap pakai &amp; operasional</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #EF4444;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Perlu Perbaikan / Rusak</div>
+               <h3 class="text-2xl font-bold" id="aset-tot-rusak" style="color: #DC2626;">0 Unit</h3>
+               <div class="text-xs text-redup mt-1">Perbaikan atau afkir</div>
+             </div>
+          </div>
+          
+          <!-- Filter Bar Horizontal -->
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+              <input type="text" id="cari-aset" class="input input-search" placeholder="Cari nama aset, kode, PIC, lokasi..." onkeyup="saringAset()">
+              <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('aset')">
+                <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+              </button>
+              <select id="filter-kategori-aset" class="input select-filter" onchange="saringAset()">
+                  <option value="">Semua Kategori</option>
+                  <option value="Perangkat IT & Komputer">Perangkat IT &amp; Komputer</option>
+                  <option value="Peralatan & Perkakas Kerja">Peralatan &amp; Perkakas Kerja</option>
+                  <option value="Kendaraan Operasional">Kendaraan Operasional</option>
+                  <option value="Inventaris Kantor & Furnitur">Inventaris Kantor &amp; Furnitur</option>
+                  <option value="Elektronik & Multimedia">Elektronik &amp; Multimedia</option>
+                  <option value="Gedung & Properti">Gedung &amp; Properti</option>
+                  <option value="Lain-lain">Lain-lain</option>
+              </select>
+              <select id="filter-kondisi-aset" class="input select-filter" onchange="saringAset()">
+                  <option value="">Semua Kondisi</option>
+                  <option value="Baik">Baik</option>
+                  <option value="Rusak Ringan">Rusak Ringan</option>
+                  <option value="Rusak Berat">Rusak Berat</option>
+                  <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+              </select>
+              <select id="filter-status-aset" class="input select-filter" onchange="saringAset()">
+                  <option value="">Semua Status</option>
+                  <option value="Aktif Digunakan">Aktif Digunakan</option>
+                  <option value="Tersimpan di Gudang">Tersimpan di Gudang</option>
+                  <option value="Dipinjam / Di Lapangan">Dipinjam / Di Lapangan</option>
+                  <option value="Dijual / Dihibahkan">Dijual / Dihibahkan</option>
+              </select>
+          </div>
+
+          <!-- Tabel Lengkap Aset -->
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-aset">
+              <thead>
+                <tr>
+                  <th style="min-width: 100px;">Kode Aset</th>
+                  <th style="min-width: 180px;">Nama Aset / Inventaris</th>
+                  <th>Kategori</th>
+                  <th>Tgl Perolehan</th>
+                  <th class="text-right">Harga Perolehan</th>
+                  <th class="text-center">Kondisi</th>
+                  <th class="text-center">Status</th>
+                  <th>Lokasi</th>
+                  <th>Penanggung Jawab</th>
+                  <th>No. Seri / Nopol</th>
+                  <th>Keterangan</th>
+                  <th class="admin-only text-right" style="min-width: 110px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-aset">
+                <!-- Diisi JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- M14: Persediaan & Stok Barang Perusahaan -->
+        <div id="m14-persediaan" class="menu-section sembunyi">
+          <div class="flex-between flex-wrap mb-4 gap-4">
+             <div>
+                 <h2 class="judul-halaman">Persediaan &amp; Stok Barang</h2>
+                 <p class="text-redup">Pencatatan persediaan material, stok barang, mutasi perolehan, dan sinkronisasi pengeluaran kas.</p>
+             </div>
+             <div class="flex-center flex-wrap gap-2">
+                 <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('persediaan')" title="Download Daftar Persediaan ke Excel">
+                   <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                   <span>Download Excel</span>
+                 </button>
+                 <button class="btn btn-utama admin-only" onclick="bukaFormPersediaan()">+ Tambah Persediaan Baru</button>
+             </div>
+          </div>
+
+          <!-- Ringkasan Statistik Persediaan -->
+          <div class="grid grid-4 mb-4 gap-4">
+             <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Jenis Barang</div>
+               <h3 class="text-2xl font-bold" id="persediaan-tot-jenis" style="color: #1E293B;">0 Jenis</h3>
+               <div class="text-xs text-redup mt-1">Item material &amp; persediaan</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #8B5CF6;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Total Nilai Persediaan</div>
+               <h3 class="text-2xl font-bold" id="persediaan-tot-nilai" style="color: #6D28D9;">Rp 0</h3>
+               <div class="text-xs text-redup mt-1">Akumulasi aset persediaan</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #10B981;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Stok Tersedia / Aman</div>
+               <h3 class="text-2xl font-bold" id="persediaan-tot-tersedia" style="color: #059669;">0 Barang</h3>
+               <div class="text-xs text-redup mt-1">Siap dialokasikan ke proyek</div>
+             </div>
+             <div class="kartu p-4" style="border-left: 4px solid #EF4444;">
+               <div class="text-xs text-redup font-bold uppercase mb-1">Stok Menipis / Kritis</div>
+               <h3 class="text-2xl font-bold" id="persediaan-tot-kritis" style="color: #DC2626;">0 Barang</h3>
+               <div class="text-xs text-redup mt-1">Perlu pengadaan / restok</div>
+             </div>
+          </div>
+          
+          <!-- Filter Bar Horizontal -->
+          <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+              <input type="text" id="cari-persediaan" class="input input-search" placeholder="Cari nama barang, kode, lokasi, PIC..." onkeyup="saringPersediaan()">
+              <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('persediaan')">
+                <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+              </button>
+              <select id="filter-kategori-persediaan" class="input select-filter" onchange="saringPersediaan()">
+                  <option value="">Semua Kategori</option>
+                  <option value="Material Proyek">Material Proyek</option>
+                  <option value="Perangkat & Komponen IT">Perangkat &amp; Komponen IT</option>
+                  <option value="Kabel & Peralatan Jaringan">Kabel &amp; Peralatan Jaringan</option>
+                  <option value="Sparepart & Aksesoris">Sparepart &amp; Aksesoris</option>
+                  <option value="Alat Tulis Kantor & Cetak (ATK)">Alat Tulis Kantor &amp; Cetak (ATK)</option>
+                  <option value="Barang Habis Pakai">Barang Habis Pakai</option>
+                  <option value="Lain-lain">Lain-lain</option>
+              </select>
+              <select id="filter-status-persediaan" class="input select-filter" onchange="saringPersediaan()">
+                  <option value="">Semua Status Stok</option>
+                  <option value="Tersedia">Tersedia (Aman)</option>
+                  <option value="Menipis">Menipis (Perlu Restok)</option>
+                  <option value="Habis">Habis (Kosong)</option>
+                  <option value="Rusak / Kedaluwarsa">Rusak / Kedaluwarsa</option>
+              </select>
+          </div>
+
+          <!-- Tabel Lengkap Persediaan -->
+          <div class="table-responsive bg-putih radius-lg shadow-sm">
+            <table class="tabel w-100 card-table-mobile" id="tabel-persediaan">
+              <thead>
+                <tr>
+                  <th style="min-width: 100px;">Kode Barang</th>
+                  <th style="min-width: 180px;">Nama Barang / Stok</th>
+                  <th>Kategori</th>
+                  <th>Tgl Masuk</th>
+                  <th class="text-center">Jumlah Stok</th>
+                  <th class="text-right">Harga Satuan</th>
+                  <th class="text-right">Total Nilai</th>
+                  <th class="text-center">Status</th>
+                  <th>Lokasi Gudang</th>
+                  <th>Penanggung Jawab</th>
+                  <th>Keterangan</th>
+                  <th class="admin-only text-right" style="min-width: 110px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-persediaan">
+                <!-- Diisi JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sekutu Pasif (Kelompok Porsi 30%) -->
+        <div id="m2-sekutupasif" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Sekutu Pasif (Porsi 30%)</h2>
+                    <p class="text-redup">Kelompok sekutu pasif (2 orang) dengan alokasi <strong>30%</strong> dari laba bersih CV. Persentase internal diatur dengan total 100%.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('sekutupasif')" title="Download Data Sekutu Pasif ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormSekutuPasif()">+ Tambah Sekutu Pasif</button>
+                </div>
+            </div>
+            
+            <div class="kartu p-3 mb-4 bg-abu flex-between flex-wrap gap-2 text-sm">
+                <div class="flex-center gap-2">
+                    <span class="badge badge-biru">Skema 30%</span>
+                    <span>Alokasi untuk Sekutu Pasif: <strong>30% dari Total Laba CV</strong></span>
+                </div>
+                <div class="text-redup text-xs">Total porsi internal seluruh sekutu pasif wajib = 100%</div>
+            </div>
+
+            <div class="table-responsive bg-putih radius-lg shadow-sm">
+                <table class="tabel w-100 card-table-mobile" id="tabel-sekutupasif">
+                    <thead>
+                        <tr>
+                            <th>Nama Sekutu Pasif</th>
+                            <th>Jenis Sekutu</th>
+                            <th class="text-right">Porsi Internal (%)</th>
+                            <th class="text-right">Efektif dr Laba CV</th>
+                            <th>Status</th>
+                            <th class="admin-only text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-sekutupasif"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sekutu Aktif (Kelompok Porsi 50%) -->
+        <div id="m2-sekutuaktif" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Sekutu Aktif (Porsi 50%)</h2>
+                    <p class="text-redup">Kelompok sekutu aktif (3 orang: Pengelola, Komisaris, Pengawas) dengan alokasi <strong>50%</strong> dari laba bersih CV. Persentase internal diatur dengan total 100%.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('sekutuaktif')" title="Download Data Sekutu Aktif ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormSekutuAktif()">+ Tambah Sekutu Aktif</button>
+                </div>
+            </div>
+
+            <div class="kartu p-3 mb-4 bg-abu flex-between flex-wrap gap-2 text-sm">
+                <div class="flex-center gap-2">
+                    <span class="badge badge-biru">Skema 50%</span>
+                    <span>Alokasi untuk Sekutu Aktif: <strong>50% dari Total Laba CV</strong></span>
+                </div>
+                <div class="text-redup text-xs">Total porsi internal seluruh sekutu aktif wajib = 100%</div>
+            </div>
+
+            <div class="table-responsive bg-putih radius-lg shadow-sm">
+                <table class="tabel w-100 card-table-mobile" id="tabel-sekutuaktif">
+                    <thead>
+                        <tr>
+                            <th>Nama Sekutu Aktif</th>
+                            <th>Peran / Jabatan</th>
+                            <th class="text-right">Porsi Internal (%)</th>
+                            <th class="text-right">Efektif dr Laba CV</th>
+                            <th>Status</th>
+                            <th class="admin-only text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-sekutuaktif"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="m3-modal" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Pencatatan Modal</h2>
+                    <p class="text-redup">Pencatatan setoran modal dan penarikan modal sekutu.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('modal')" title="Download Catatan Modal ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormModal()">+ Catat Modal</button>
+                </div>
+            </div>
+
+            <!-- Ringkasan Statistik Modal (Model Persediaan) -->
+            <div class="grid grid-3 mb-4 gap-4">
+                <div class="kartu p-4" style="border-left: 4px solid #10B981;">
+                    <div class="text-xs text-redup font-bold uppercase mb-1">Total Setoran Modal</div>
+                    <h3 class="text-2xl font-bold" id="modal-tot-setor" style="color: #059669;">Rp 0</h3>
+                    <div class="text-xs text-redup mt-1" id="modal-count-setor">0 Transaksi Setoran</div>
+                </div>
+                <div class="kartu p-4" style="border-left: 4px solid #EF4444;">
+                    <div class="text-xs text-redup font-bold uppercase mb-1">Total Penarikan Modal / Prive</div>
+                    <h3 class="text-2xl font-bold" id="modal-tot-tarik" style="color: #DC2626;">Rp 0</h3>
+                    <div class="text-xs text-redup mt-1" id="modal-count-tarik">0 Transaksi Penarikan</div>
+                </div>
+                <div class="kartu p-4" style="border-left: 4px solid #3B82F6;">
+                    <div class="text-xs text-redup font-bold uppercase mb-1">Modal Bersih Aktif</div>
+                    <h3 class="text-2xl font-bold" id="modal-saldo-bersih" style="color: #2563EB;">Rp 0</h3>
+                    <div class="text-xs text-redup mt-1">Setoran &minus; Penarikan Modal</div>
+                </div>
+            </div>
+            
+            <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+                <input type="text" id="cari-modal" class="input input-search" placeholder="Cari catatan modal, sekutu, atau keterangan..." onkeyup="saringModal()">
+                <select id="filter-bulan-modal" class="input select-filter" onchange="saringModal()">
+                    <option value="">Semua Bulan</option>
+                </select>
+                <select id="filter-jenis-modal" class="input select-filter" onchange="saringModal()">
+                    <option value="">Semua Jenis Transaksi</option>
+                    <option value="Setoran Modal">Setoran Modal</option>
+                    <option value="Penarikan Modal">Penarikan Modal / Prive</option>
+                </select>
+            </div>
+
+            <div class="table-responsive bg-putih radius-lg shadow-sm">
+                <table class="tabel w-100 card-table-mobile" id="tabel-modal">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Sekutu</th>
+                            <th>Jenis Transaksi</th>
+                            <th class="text-right">Nominal</th>
+                            <th>Keterangan</th>
+                            <th class="admin-only text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-modal"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="m5-dividen" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Pembagian Keuntungan &amp; Dividen Proyek</h2>
+                    <p class="text-redup">Pembagian dividen otomatis per proyek dari laba bersih setelah pajak (11%), serta alokasi 20% operasional CV.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('dividen')" title="Download Seluruh Laporan Dividen ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormPenarikanDividen()">+ Tarik Dividen</button>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Metrik Dividen Proyek (Total Laba Dibagikan, Operasional 20%, Pasif 30%, Aktif 50%) -->
+            <div class="grid grid-4 mb-4">
+              <!-- Card 1: Total Laba Bersih Proyek Didistribusikan -->
+              <div class="radesign-card" style="border-left: 4px solid #2563EB;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Laba Bersih Proyek</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-coins"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dividen-tot-semua" style="color: #2563EB;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="dividen-count-proyek">0 Proyek Lunas Berbagi Laba</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>100% Laba Bersih Setelah Pajak</span>
+                  <span class="strip-val font-bold" id="dividen-persen-semua">100%</span>
+                </div>
+              </div>
+
+              <!-- Card 2: Cadangan Operasional CV (20%) -->
+              <div class="radesign-card" style="border-left: 4px solid #10B981;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Operasional CV (20%)</span>
+                    <div class="card-icon-badge badge-green-soft">
+                      <svg><use href="#icon-landmark"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dividen-tot-operasional" style="color: #059669;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Cadangan Kas &amp; Berkelanjutan</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-green flex-between">
+                  <span>Porsi Operasional CV</span>
+                  <span class="strip-val font-bold" style="color: #059669;">20% Laba</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Total Dividen Sekutu Pasif (30%) -->
+              <div class="radesign-card" style="border-left: 4px solid #0284C7;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Sekutu Pasif (30%)</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-user-check"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dividen-tot-pasif" style="color: #0284C7;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="dividen-count-pasif">Alokasi Investor Pasif</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Porsi Grup Sekutu Pasif</span>
+                  <span class="strip-val font-bold" style="color: #0284C7;">30% Laba</span>
+                </div>
+              </div>
+
+              <!-- Card 4: Total Dividen Sekutu Aktif (50%) -->
+              <div class="radesign-card" style="border-left: 4px solid #7C3AED;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Sekutu Aktif (50%)</span>
+                    <div class="card-icon-badge" style="background: #EDE9FE; color: #7C3AED;">
+                      <svg><use href="#icon-user-cog"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="dividen-tot-aktif" style="color: #7C3AED;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="dividen-count-aktif">Alokasi Pengelola Aktif</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip flex-between" style="background: #F5F3FF; color: #6D28D9;">
+                  <span>Porsi Grup Sekutu Aktif</span>
+                  <span class="strip-val font-bold" style="color: #7C3AED;">50% Laba</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rekapitulasi Total Laba yang Diterima Setiap Orang & Operasional CV -->
+            <div class="kartu mb-4 p-4 shadow-sm" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+                <div class="flex-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 16px;">
+                            <svg style="width: 18px; height: 18px; color: #2563EB;"><use href="#icon-pie-chart"></use></svg>
+                            Rekapitulasi Total Laba Diterima Setiap Orang &amp; Operasional CV (20%)
+                        </h3>
+                        <p class="text-redup text-xs mt-1">Akumulasi total pembagian laba bersih dari setiap proyek yang telah berstatus lunas, dibagi secara otomatis sesuai porsi kemitraan.</p>
+                    </div>
+                    <div class="flex-center gap-2">
+                        <button type="button" class="btn btn-excel btn-sm" onclick="eksporExcelMenu('dividen_rekap')" title="Download Rekapitulasi Dividen ke Excel">
+                          <svg style="width: 12px; height: 12px;"><use href="#icon-file-spreadsheet"></use></svg>
+                          <span>Excel Rekap</span>
+                        </button>
+                        <span class="badge badge-sukses font-bold text-xs">Otomatis Per Proyek</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="tabel w-100 card-table-mobile" id="tabel-rekap-dividen">
+                        <thead>
+                            <tr>
+                                <th>Penerima / Pemodal</th>
+                                <th>Kelompok Alokasi</th>
+                                <th class="text-center">Porsi Efektif</th>
+                                <th class="text-right">Total Hak Dividen</th>
+                                <th class="text-right">Sudah Ditarik</th>
+                                <th class="text-right">Sisa Saldo</th>
+                                <th class="text-center">Kontribusi Proyek</th>
+                                <th class="admin-only text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-rekap-dividen">
+                            <tr><td colspan="8" class="text-center py-4 text-redup">Memuat data rekapitulasi laba...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Riwayat Rincian Pembagian Keuntungan Per Proyek & Transaksi -->
+            <div class="kartu p-4 shadow-sm" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+                <div class="flex-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 16px;">
+                            <svg style="width: 18px; height: 18px; color: #10B981;"><use href="#icon-banknote"></use></svg>
+                            Riwayat Rincian Pembagian Keuntungan Per Proyek
+                        </h3>
+                        <p class="text-redup text-xs mt-1">Daftar transaksi pembagian dividen hasil setiap proyek berstatus lunas dan pencatatan manual.</p>
+                    </div>
+                    <div class="flex-center flex-wrap gap-2">
+                        <select id="filter-bulan-dividen" class="input select-filter" onchange="saringDividen()" style="width: auto;">
+                            <option value="">Semua Bulan</option>
+                        </select>
+                        <button type="button" class="btn btn-excel btn-sm" onclick="eksporExcelMenu('dividen_rincian')" title="Download Rincian Dividen ke Excel">
+                          <svg style="width: 12px; height: 12px;"><use href="#icon-file-spreadsheet"></use></svg>
+                          <span>Excel Rincian</span>
+                        </button>
+                        <span class="text-xs text-redup" id="dividen-count-transaksi">0 Transaksi</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="tabel w-100 card-table-mobile" id="tabel-dividen">
+                        <thead>
+                            <tr>
+                                <th>Sekutu / Penerima</th>
+                                <th>Jenis Keuntungan &amp; Proyek</th>
+                                <th>Periode</th>
+                                <th class="text-right">Nominal Bagian</th>
+                                <th>Status</th>
+                                <th class="admin-only text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-dividen"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- M13: Riwayat Penarikan Deviden -->
+        <div id="m13-penarikandividen" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Riwayat Penarikan Deviden</h2>
+                    <p class="text-redup">Pencatatan histori penarikan dan pencairan dividen/bagi hasil sekutu, tersinkronisasi otomatis dengan buku arus kas pengeluaran.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('penarikan_dividen')" title="Download Seluruh Riwayat Penarikan Dividen ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormPenarikanDividen()">+ Tarik Dividen</button>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Metrik Penarikan Dividen -->
+            <div class="grid grid-3 mb-4">
+              <!-- Card 1: Total Dividen Ditarik -->
+              <div class="radesign-card" style="border-left: 4px solid #10B981;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Dividen Ditarik</span>
+                    <div class="card-icon-badge badge-green-soft">
+                      <svg><use href="#icon-banknote"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="penarikan-tot-ditarik" style="color: #059669;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="penarikan-sub-transaksi">0 Transaksi Pencairan</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-green flex-between">
+                  <span>Realisasi Kas Keluar Bagi Hasil</span>
+                  <span class="strip-val font-bold" style="color: #059669;">Tersinkron Arus Kas</span>
+                </div>
+              </div>
+
+              <!-- Card 2: Total Hak Dividen Proyek Lunas -->
+              <div class="radesign-card" style="border-left: 4px solid #2563EB;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Hak Dividen Mitra</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-pie-chart"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="penarikan-tot-hak" style="color: #2563EB;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Pool Sekutu Pasif &amp; Aktif (80%)</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Alokasi Hak Laba Proyek</span>
+                  <span class="strip-val font-bold" style="color: #2563EB;">80% Laba Bersih</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Sisa Saldo Dividen Belum Ditarik -->
+              <div class="radesign-card" style="border-left: 4px solid #F59E0B;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Sisa Saldo Belum Ditarik</span>
+                    <div class="card-icon-badge" style="background: #FEF3C7; color: #D97706;">
+                      <svg><use href="#icon-wallet"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="penarikan-sisa-saldo" style="color: #D97706;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Hak Siap Dicairkan Sekutu</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip flex-between" style="background: #FFFBEB; color: #B45309;">
+                  <span>Saldo Siap Tarik</span>
+                  <span class="strip-val font-bold" style="color: #D97706;">Hak Mitra Tersedia</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Riwayat Penarikan Deviden -->
+            <div class="kartu p-4 shadow-sm" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+                <div class="flex-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 16px;">
+                            <svg style="width: 18px; height: 18px; color: #10B981;"><use href="#icon-banknote"></use></svg>
+                            Daftar Riwayat Penarikan Dividen
+                        </h3>
+                        <p class="text-redup text-xs mt-1">Daftar pencatatan penarikan dividen per sekutu yang telah dibayarkan / ditransfer.</p>
+                    </div>
+                    <div class="flex-center flex-wrap gap-2">
+                        <input type="text" id="cari-penarikan-dividen" class="input input-sm" placeholder="Cari nama sekutu / metode..." oninput="filterTabelPenarikanDividen(this.value)" style="width: 220px;">
+                        <select id="filter-bulan-penarikan" class="input select-filter" onchange="filterTabelPenarikanDividen()" style="width: auto;">
+                            <option value="">Semua Bulan</option>
+                        </select>
+                        <span class="text-xs text-redup" id="penarikan-count-transaksi">0 Transaksi</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="tabel w-100 card-table-mobile" id="tabel-penarikan-dividen">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Sekutu Penerima</th>
+                                <th>Kelompok Sekutu</th>
+                                <th class="text-right">Nominal Ditarik</th>
+                                <th>Metode Penyaluran</th>
+                                <th>Keterangan</th>
+                                <th class="text-center">Status</th>
+                                <th class="admin-only text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-penarikan-dividen">
+                            <tr><td colspan="8" class="text-center py-4 text-redup">Memuat riwayat penarikan deviden...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="m7-pajak" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Kewajiban Pajak</h2>
+                    <p class="text-redup">Pencatatan kepatuhan, pemantauan pelunasan, dan pembayaran pajak perusahaan.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('pajak')" title="Download Catatan Pajak ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormPajak()">+ Catat Pajak</button>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Metrik Kewajiban Pajak (Total Pajak, Belum Bayar, Sudah Bayar) -->
+            <div class="grid grid-3 mb-4">
+              <!-- Card 1: Total Pajak -->
+              <div class="radesign-card" style="border-left: 4px solid #3B82F6;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Pajak Perusahaan</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-file-percent"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="pajak-tot-semua" style="color: #2563EB;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="pajak-tot-count">0 Catatan Pajak</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Total Seluruh Beban Fiskal</span>
+                  <span class="strip-val font-bold" id="pajak-lunas-persen">100% Tertib</span>
+                </div>
+              </div>
+
+              <!-- Card 2: Pajak Belum Dibayarkan -->
+              <div class="radesign-card" style="border-left: 4px solid #F59E0B;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Pajak Belum Dibayarkan</span>
+                    <div class="card-icon-badge badge-amber-soft">
+                      <svg><use href="#icon-clock"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="pajak-tot-belum" style="color: #D97706;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend down" id="pajak-belum-count">0 Transaksi Menunggu Pembayaran</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-amber flex-between">
+                  <span>Kewajiban Pajak Terutang (PPN/PPh)</span>
+                  <span class="strip-val font-bold" style="color: #D97706;">Belum Bayar</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Pajak Sudah Dibayarkan -->
+              <div class="radesign-card" style="border-left: 4px solid #10B981;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Pajak Sudah Dibayarkan</span>
+                    <div class="card-icon-badge badge-green-soft">
+                      <svg><use href="#icon-check-circle"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="pajak-tot-sudah" style="color: #059669;">Rp 0</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="pajak-sudah-count">0 Transaksi Lunas / Setor Kas Negara</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-green flex-between">
+                  <span>Realisasi Kepatuhan Pajak</span>
+                  <span class="strip-val font-bold" style="color: #059669;">Lunas Disetor</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter Bar Horizontal Menu Pajak -->
+            <div class="kartu mb-4 p-3 filter-bar-horizontal bg-abu">
+                <input type="text" id="cari-pajak" class="input input-search" placeholder="Cari jenis pajak, masa, atau keterangan..." onkeyup="saringPajak()">
+                <button type="button" class="btn btn-filter-mobile mobile-only" onclick="bukaFilterSheet('pajak')">
+                  <svg style="width:16px;height:16px;"><use href="#icon-filter"></use></svg> <span>Filter</span>
+                </button>
+                <select id="filter-bulan-pajak" class="input select-filter" onchange="saringPajak()">
+                    <option value="">Semua Bulan</option>
+                </select>
+                <select id="filter-status-pajak" class="input select-filter" onchange="saringPajak()">
+                    <option value="">Semua Status</option>
+                    <option value="Belum Bayar">Belum Bayar</option>
+                    <option value="Lunas">Lunas</option>
+                </select>
+            </div>
+
+            <!-- Info Pajak Otomatis 11% Proyek Lunas -->
+            <div class="kartu p-3 mb-4 bg-abu flex-between flex-wrap gap-2 text-sm" style="border-left: 4px solid #F59E0B;">
+                <div class="flex-center gap-2">
+                    <span class="badge" style="background:#FEF3C7; color:#D97706; font-weight:bold;">Otomatis 11% PPN</span>
+                    <span>Pajak terisi otomatis sebesar <strong>11% dari laba proyek</strong> setiap kali status proyek <strong>Lunas</strong>.</span>
+                </div>
+                <div class="text-redup text-xs">Rumus: 11% &times; Laba Proyek (Nilai Kontrak &minus; Total Belanja)</div>
+            </div>
+
+            <div class="table-responsive bg-putih radius-lg shadow-sm">
+                <table class="tabel w-100 card-table-mobile" id="tabel-pajak">
+                    <thead>
+                        <tr>
+                            <th>Jenis Pajak</th>
+                            <th>Masa Pajak</th>
+                            <th>Tgl Bayar</th>
+                            <th class="text-right">Nominal</th>
+                            <th>Status</th>
+                            <th>Keterangan</th>
+                            <th class="admin-only text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-pajak"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- M8 Web -->
+        <div id="m8-web" class="menu-section sembunyi">
+            <div class="flex-between mb-4"><h2 class="judul-halaman">Pengaturan Web Profil</h2><button class="btn btn-utama admin-only" onclick="simpanWebDariTampilan()">Simpan Perubahan</button></div>
+            <div class="kartu max-w-lg mx-auto">
+               <form id="form-web">
+                   <input type="hidden" id="web-id">
+                   <div class="form-group"><label>Nama Perusahaan</label><input type="text" id="web-nama" class="input"></div>
+                   <div class="form-group"><label>Deskripsi Profil</label><textarea id="web-desc" class="input" rows="4"></textarea></div>
+                   <div class="form-group"><label>Alamat Lengkap</label><input type="text" id="web-alamat" class="input"></div>
+                   <div class="form-group"><label>Telepon</label><input type="text" id="web-telp" class="input"></div>
+                   <div class="form-group"><label>Email</label><input type="email" id="web-email" class="input"></div>
+                   <div class="form-group">
+                       <label>Link Google Maps / Kode Sematkan Peta (Embed)</label>
+                       <input type="text" id="web-maps" class="input" placeholder="https://maps.google.com/... atau kode <iframe ...>">
+                       <small class="text-redup text-xs mt-1" style="display: block;">Dapat diisi link Google Maps, link sematkan peta (embed), atau tag &lt;iframe&gt;. Jika dikosongkan, peta otomatis dibuat dari Alamat Lengkap.</small>
+                   </div>
+               </form>
+            </div>
+        </div>
+
+        <!-- M11: Control User (CRUD & Sinkron Sekutu) -->
+        <div id="m11-user" class="menu-section sembunyi">
+            <div class="flex-between flex-wrap mb-4 gap-4">
+                <div>
+                    <h2 class="judul-halaman">Control User &amp; Hak Akses</h2>
+                    <p class="text-redup">Manajemen seluruh akun pengguna sistem yang terintegrasi penuh dan sinkron dengan Sekutu Pasif &amp; Sekutu Aktif.</p>
+                </div>
+                <div class="flex-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-excel btn-sm flex-center gap-1" onclick="eksporExcelMenu('user')" title="Download Data Pengguna ke Excel">
+                      <svg style="width: 14px; height: 14px;"><use href="#icon-file-spreadsheet"></use></svg>
+                      <span>Download Excel</span>
+                    </button>
+                    <button class="btn btn-outline admin-only desktop-only" onclick="muatUserControl(true)" title="Segarkan Data Pengguna">
+                        Segarkan
+                    </button>
+                    <button class="btn btn-utama admin-only" onclick="bukaFormUser()">
+                        + Tambah Pengguna
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Kartu Metrik Ringkasan Pengguna -->
+            <div class="grid grid-4 mb-4">
+              <!-- Card 1: Total Pengguna -->
+              <div class="radesign-card" style="border-left: 4px solid #2563EB;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Total Akun Terdaftar</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-shield-user"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="user-tot-semua" style="color: #2563EB;">0 User</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up" id="user-tot-aktif-count">0 Akun Aktif</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Seluruh Akses Terdaftar</span>
+                  <span class="strip-val font-bold">100% Terverifikasi</span>
+                </div>
+              </div>
+
+              <!-- Card 2: Sekutu Pasif -->
+              <div class="radesign-card" style="border-left: 4px solid #0284C7;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Akun Sekutu Pasif</span>
+                    <div class="card-icon-badge badge-blue-soft">
+                      <svg><use href="#icon-user-check"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="user-tot-pasif" style="color: #0284C7;">0 Mitra</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Investor Pasif CV (30%)</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-blue flex-between">
+                  <span>Sinkron DataSekutuPasif</span>
+                  <span class="strip-val font-bold" style="color: #0284C7;">Pool 30%</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Sekutu Aktif -->
+              <div class="radesign-card" style="border-left: 4px solid #7C3AED;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">Akun Sekutu Aktif</span>
+                    <div class="card-icon-badge" style="background: #EDE9FE; color: #7C3AED;">
+                      <svg><use href="#icon-user-cog"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="user-tot-aktif" style="color: #7C3AED;">0 Mitra</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Pengelola &amp; Pengawas (50%)</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip flex-between" style="background: #F5F3FF; color: #6D28D9;">
+                  <span>Sinkron DataSekutuAktif</span>
+                  <span class="strip-val font-bold" style="color: #7C3AED;">Pool 50%</span>
+                </div>
+              </div>
+
+              <!-- Card 4: User Admin -->
+              <div class="radesign-card" style="border-left: 4px solid #10B981;">
+                <div class="radesign-card-top">
+                  <div class="radesign-card-head">
+                    <span class="card-title">User Admin (Akses Penuh)</span>
+                    <div class="card-icon-badge badge-green-soft">
+                      <svg><use href="#icon-key"></use></svg>
+                    </div>
+                  </div>
+                  <div class="card-big-num" id="user-tot-admin" style="color: #059669;">0 Admin</div>
+                  <div class="card-sub-stats">
+                    <span class="stat-trend up">Hak Akses CRUD Sistem</span>
+                  </div>
+                </div>
+                <div class="radesign-card-strip strip-green flex-between">
+                  <span>Kontrol Sistem CV</span>
+                  <span class="strip-val font-bold" style="color: #059669;">User Admin</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Data Pengguna -->
+            <div class="kartu p-4 shadow-sm" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+                <div class="flex-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 16px;">
+                            <svg style="width: 18px; height: 18px; color: #2563EB;"><use href="#icon-shield-user"></use></svg>
+                            Daftar Seluruh Pengguna &amp; Jenis Kemitraan Sekutu
+                        </h3>
+                        <p class="text-redup text-xs mt-1">Role hak akses terdiri dari User Admin &amp; User Biasa. Status Sekutu Pasif/Aktif merupakan jenis kemitraan yang tersinkron penuh.</p>
+                    </div>
+                    <span class="badge badge-sukses font-bold text-xs">Sinkronisasi 2-Arah Aktif</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="tabel w-100 card-table-mobile" id="tabel-user">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Nama Lengkap</th>
+                                <th>Role Hak Akses</th>
+                                <th>Jenis Kemitraan Sekutu</th>
+                                <th class="text-center">Status</th>
+                                <th class="admin-only text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-user">
+                            <tr><td colspan="6" class="text-center py-4 text-redup">Memuat data pengguna...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- M12: Halaman Profil Saya -->
+        <div id="m12-profil" class="menu-section sembunyi">
+          <!-- Header Halaman Profil -->
+          <div class="flex-between flex-wrap gap-4 mb-4">
+            <div>
+              <h2 class="judul-halaman flex-center gap-2" style="justify-content: flex-start;">
+                <svg style="width: 24px; height: 24px; color: #2563EB;"><use href="#icon-user"></use></svg>
+                Profil Pengguna
+              </h2>
+              <p class="text-redup text-xs mt-1">Kelola data profil akun, perbarui nama lengkap, dan ubah kata sandi (password) Anda.</p>
+            </div>
+            <div class="flex-center gap-2">
+              <button type="button" class="btn btn-outline btn-sm flex-center gap-1 desktop-only" onclick="muatProfilSaya()">
+                <svg style="width: 14px; height: 14px;"><use href="#icon-refresh-cw"></use></svg>
+                <span>Segarkan Data</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-3 gap-4 mb-4">
+            <!-- Kolom 1: Kartu Ringkasan Akun & Kemitraan Sekutu -->
+            <div class="kartu p-4" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+              <div class="text-center pb-4 mb-3" style="border-bottom: 1px solid #F1F5F9;">
+                <div class="user-avatar-initial mx-auto mb-2" id="profil-avatar-char" style="width: 64px; height: 64px; font-size: 26px; margin: 0 auto 12px; background: linear-gradient(135deg, #2563EB, #1D4ED8); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">U</div>
+                <h3 class="font-bold text-base" id="profil-nama-display">Nama Pengguna</h3>
+                <div class="text-xs text-redup mt-1" id="profil-username-display">@username</div>
+                <div class="flex-center gap-2 mt-2" style="justify-content: center;">
+                  <span class="badge badge-biru font-bold text-xs" id="profil-role-badge">User Biasa</span>
+                  <span class="badge badge-sukses text-xs" id="profil-status-badge">Aktif</span>
+                </div>
+              </div>
+
+              <!-- Rincian Akun -->
+              <div class="text-xs mb-3" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="flex-between py-1" style="border-bottom: 1px dashed #E2E8F0;">
+                  <span class="text-redup">Username:</span>
+                  <span class="font-bold font-mono" id="profil-username-val">-</span>
+                </div>
+                <div class="flex-between py-1" style="border-bottom: 1px dashed #E2E8F0;">
+                  <span class="text-redup">Hak Akses:</span>
+                  <span class="font-bold" id="profil-role-val">-</span>
+                </div>
+                <div class="flex-between py-1" style="border-bottom: 1px dashed #E2E8F0;">
+                  <span class="text-redup">Terdaftar Sejak:</span>
+                  <span class="font-bold" id="profil-dibuat-val">-</span>
+                </div>
+              </div>
+
+              <!-- Status Kemitraan Sekutu -->
+              <div class="p-3 radius-md mt-3" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                <div class="font-bold text-xs text-utama mb-2 flex-center gap-1" style="justify-content: flex-start;">
+                  <svg style="width: 14px; height: 14px;"><use href="#icon-user-check"></use></svg>
+                  <span>Kemitraan Sekutu CV</span>
+                </div>
+                <div id="profil-sekutu-info" class="text-xs text-redup">
+                  Memuat data kemitraan...
+                </div>
+              </div>
+            </div>
+
+            <!-- Kolom 2: Form Ganti Nama Lengkap -->
+            <div class="kartu p-4" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+              <div class="flex-between mb-3">
+                <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 15px;">
+                  <svg style="width: 18px; height: 18px; color: #2563EB;"><use href="#icon-user"></use></svg>
+                  Ganti Nama Lengkap
+                </h3>
+              </div>
+              <p class="text-redup text-xs mb-4">Ubah nama tampilan akun Anda. Jika akun Anda terdaftar sebagai Sekutu Pasif atau Sekutu Aktif, perubahan nama ini akan otomatis disinkronkan ke seluruh data kemitraan dan pembagian dividen.</p>
+
+              <form id="form-ganti-nama" onsubmit="simpanGantiNamaProfil(event)">
+                <div class="form-group mb-3">
+                  <label class="font-bold text-xs">Username (ID Akun)</label>
+                  <input type="text" id="profil-input-username" class="input bg-abu" readonly disabled style="cursor: not-allowed;">
+                  <small class="text-redup text-xs">Username bersifat permanen dan tidak dapat diubah.</small>
+                </div>
+
+                <div class="form-group mb-4">
+                  <label class="font-bold text-xs">Nama Lengkap / Nama Sekutu <span class="text-bahaya">*</span></label>
+                  <input type="text" id="profil-input-nama" class="input" placeholder="Masukkan nama lengkap baru" required>
+                  <small class="text-redup text-xs">Pastikan nama lengkap sesuai untuk keperluan administrasi CV.</small>
+                </div>
+
+                <div class="text-right">
+                  <button type="submit" class="btn btn-utama btn-sm" id="btn-simpan-nama">
+                    Simpan Perubahan Nama
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Kolom 3: Form Ganti Password -->
+            <div class="kartu p-4" style="background: #FFFFFF; border-radius: 16px; border: 1px solid #E2E8F0;">
+              <div class="flex-between mb-3">
+                <h3 class="judul-kartu flex-center gap-2" style="justify-content: flex-start; font-size: 15px;">
+                  <svg style="width: 18px; height: 18px; color: #DC2626;"><use href="#icon-key"></use></svg>
+                  Ganti Kata Sandi
+                </h3>
+              </div>
+              <p class="text-redup text-xs mb-4">Perbarui password akun Anda secara berkala untuk menjaga keamanan akses ke dalam sistem CV.</p>
+
+              <form id="form-ganti-password" onsubmit="simpanGantiPasswordProfil(event)">
+                <div class="form-group mb-3">
+                  <label class="font-bold text-xs">Password Saat Ini <span class="text-bahaya">*</span></label>
+                  <div class="input-password-wrap mt-1">
+                    <input type="password" id="profil-pwd-lama" class="input" placeholder="Masukkan password saat ini" required autocomplete="current-password">
+                    <button type="button" class="btn-toggle-password" onclick="toggleLihatPassword('profil-pwd-lama', this)" title="Lihat password" aria-label="Lihat password">
+                      <svg><use href="#icon-eye"></use></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label class="font-bold text-xs">Password Baru <span class="text-bahaya">*</span></label>
+                  <div class="input-password-wrap mt-1">
+                    <input type="password" id="profil-pwd-baru" class="input" placeholder="Minimal 4 karakter" required minlength="4" autocomplete="new-password">
+                    <button type="button" class="btn-toggle-password" onclick="toggleLihatPassword('profil-pwd-baru', this)" title="Lihat password" aria-label="Lihat password">
+                      <svg><use href="#icon-eye"></use></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group mb-4">
+                  <label class="font-bold text-xs">Konfirmasi Password Baru <span class="text-bahaya">*</span></label>
+                  <div class="input-password-wrap mt-1">
+                    <input type="password" id="profil-pwd-konfirmasi" class="input" placeholder="Ulangi password baru" required minlength="4" autocomplete="new-password">
+                    <button type="button" class="btn-toggle-password" onclick="toggleLihatPassword('profil-pwd-konfirmasi', this)" title="Lihat password" aria-label="Lihat password">
+                      <svg><use href="#icon-eye"></use></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="text-right">
+                  <button type="submit" class="btn btn-utama btn-sm" id="btn-simpan-password">
+                    Perbarui Password
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Kartu Saldo Dividen Yang Bisa Diambil Pengguna -->
+          <div class="kartu p-4 mb-4" id="profil-dividen-card" style="background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%); border-radius: 16px; border: 1px solid #E2E8F0; box-shadow: 0 4px 14px rgba(0,0,0,0.03);">
+            <div class="flex-between flex-wrap gap-3 pb-3 mb-3" style="border-bottom: 1px solid #E2E8F0;">
+              <div class="flex-center gap-2" style="justify-content: flex-start;">
+                <div style="width: 40px; height: 40px; border-radius: 12px; background: #ECFDF5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+                  💰
+                </div>
+                <div>
+                  <h3 class="font-bold text-base" style="color: #0F172A; margin: 0;">Saldo Dividen & Bagi Hasil Pengguna</h3>
+                  <p class="text-xs text-redup" style="margin: 2px 0 0;">Hak pembagian laba bersih proyek selesai yang menjadi hak akun Anda</p>
+                </div>
+              </div>
+              <div class="flex-center gap-2">
+                <span class="badge badge-sukses text-xs font-bold" id="profil-dividen-status-badge">Hak Mitra Aktif</span>
+                <button type="button" class="btn btn-utama btn-xs font-bold" id="btn-tarik-semua-dana-profil" onclick="tarikSemuaDanaProfil()" title="Tarik seluruh sisa saldo hak dividen yang masih bisa ditarik">
+                  💰 Tarik Semua Dana
+                </button>
+              </div>
+            </div>
+
+            <!-- Metric Highlights -->
+            <div class="grid grid-3 gap-3 mb-4">
+              <!-- 1. Saldo Siap Diambil -->
+              <div class="p-3 radius-md" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                <div class="text-xs font-semibold" style="color: #166534;">Saldo Dividen Yang Bisa Diambil</div>
+                <div class="text-2xl font-bold mt-1" id="profil-saldo-dividen" style="color: #15803D;">Rp 0</div>
+                <div class="text-xs mt-1" style="color: #166534;">Saldo hak dividen siap dicairkan</div>
+              </div>
+
+              <!-- 2. Total Hak Dividen Akumulasi -->
+              <div class="p-3 radius-md" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
+                <div class="text-xs font-semibold" style="color: #1E40AF;">Total Hak Dividen Diperoleh</div>
+                <div class="text-2xl font-bold mt-1" id="profil-total-hak-dividen" style="color: #1D4ED8;">Rp 0</div>
+                <div class="text-xs mt-1" id="profil-info-porsi-efektif" style="color: #1E40AF;">Porsi Efektif: -</div>
+              </div>
+
+              <!-- 3. Total Dividen Sudah Diambil -->
+              <div class="p-3 radius-md" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                <div class="text-xs font-semibold" style="color: #475569;">Total Dividen Sudah Dicairkan</div>
+                <div class="text-2xl font-bold mt-1" id="profil-total-diambil-dividen" style="color: #334155;">Rp 0</div>
+                <div class="text-xs font-semibold mt-1 sembunyi" id="profil-info-pending-dividen" style="color: #D97706;">⏳ Menunggu Persetujuan: Rp 0</div>
+                <div class="text-xs text-redup mt-1" id="profil-info-diambil-sub">Dicatat melalui kas &amp; bagi hasil</div>
+              </div>
+            </div>
+
+            <!-- Non-Mitra Notice (jika bukan sekutu) -->
+            <div id="profil-bukan-sekutu-info" class="p-3 radius-md sembunyi mb-3" style="background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px;">
+              ℹ️ <strong>Informasi:</strong> Akun ini terdaftar sebagai staf operasional/operator dan tidak memiliki porsi kemitraan sekutu pemodal/pengurus. Alokasi dividen proyek diberikan kepada mitra Sekutu Pasif (pool 30%) dan Sekutu Aktif (pool 50%).
+            </div>
+
+            <!-- Rincian Dividen Proyek Terkait -->
+            <div id="profil-area-tabel-dividen">
+              <div class="flex-between mb-2">
+                <span class="font-bold text-xs" style="color: #334155;">Rincian Hak Dividen Proyek Terkait</span>
+                <span class="text-xs text-redup" id="profil-jumlah-proyek-dividen">0 Proyek</span>
+              </div>
+              <div class="table-container" style="max-height: 240px; overflow-y: auto;">
+                <table class="tabel" style="font-size: 12px;">
+                  <thead>
+                    <tr>
+                      <th style="width: 120px;">Tanggal / Periode</th>
+                      <th>Nama Proyek</th>
+                      <th>Jenis Keuntungan</th>
+                      <th class="text-right" style="width: 150px;">Nominal Hak</th>
+                      <th class="text-center" style="width: 120px;">Status</th>
+                      <th class="text-center" style="width: 110px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profil-tabel-dividen-body">
+                    <tr>
+                      <td colspan="6" class="text-center text-redup py-3">Memuat riwayat dividen...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+    </div>
+  </div>
+
+    <!-- Mobile Bottom Tab Bar (mobile-only) -->
+    <nav class="mobile-tab-bar mobile-only sembunyi" id="mobile-tab-bar">
+      <button type="button" class="tab-item aktif" onclick="pilihTabUtamaMobile('m1-dashboard', this)" id="tab-m1-dashboard">
+        <svg><use href="#icon-dashboard"></use></svg>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="tab-item" onclick="pilihTabUtamaMobile('m6-proyek', this)" id="tab-m6-proyek">
+        <svg><use href="#icon-briefcase"></use></svg>
+        <span>Proyek</span>
+      </button>
+      <button type="button" class="tab-item" onclick="pilihTabUtamaMobile('m4-aruskas', this)" id="tab-m4-aruskas">
+        <svg><use href="#icon-wallet"></use></svg>
+        <span>Arus Kas</span>
+      </button>
+      <button type="button" class="tab-item" onclick="pilihTabUtamaMobile('m14-persediaan', this)" id="tab-m14-persediaan">
+        <svg><use href="#icon-package"></use></svg>
+        <span>Persediaan</span>
+      </button>
+      <button type="button" class="tab-item" onclick="bukaSheetLainnya()" id="tab-lainnya">
+        <svg><use href="#icon-more"></use></svg>
+        <span>Lainnya</span>
+      </button>
+    </nav>
+
+    <!-- Mobile Bottom Sheet: Menu Lainnya -->
+    <div id="mobile-more-sheet" class="mobile-sheet-backdrop sembunyi" onclick="tutupSheetLainnya(event)">
+      <div class="mobile-sheet-content">
+        <div class="mobile-sheet-handle"></div>
+        <div class="mobile-sheet-header">
+          <span class="font-bold text-base" style="color: #0F172A;">Menu Lainnya</span>
+          <button type="button" class="btn-close-sheet" onclick="tutupSheetLainnya()">&times;</button>
+        </div>
+        <div class="mobile-sheet-body">
+          <div class="more-menu-grid">
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m16-operasional')">
+              <div class="more-icon-box"><svg><use href="#icon-coins"></use></svg></div>
+              <span>Biaya Operasional</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m9-invoice')">
+              <div class="more-icon-box"><svg><use href="#icon-receipt"></use></svg></div>
+              <span>Invoice Tagihan</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m10-aset')">
+              <div class="more-icon-box"><svg><use href="#icon-building"></use></svg></div>
+              <span>Daftar Aset</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m2-sekutupasif')">
+              <div class="more-icon-box"><svg><use href="#icon-user-check"></use></svg></div>
+              <span>Sekutu Pasif</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m2-sekutuaktif')">
+              <div class="more-icon-box"><svg><use href="#icon-user-cog"></use></svg></div>
+              <span>Sekutu Aktif</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m3-modal')">
+              <div class="more-icon-box"><svg><use href="#icon-landmark"></use></svg></div>
+              <span>Pencatatan Modal</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m5-dividen')">
+              <div class="more-icon-box"><svg><use href="#icon-pie-chart"></use></svg></div>
+              <span>Bagi Dividen</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m13-penarikandividen')">
+              <div class="more-icon-box"><svg><use href="#icon-banknote"></use></svg></div>
+              <span>Penarikan Dividen</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m7-pajak')">
+              <div class="more-icon-box"><svg><use href="#icon-file-percent"></use></svg></div>
+              <span>Kewajiban Pajak</span>
+            </button>
+            <button type="button" class="more-menu-item admin-only" onclick="pilihMenuMobile('m8-web')">
+              <div class="more-icon-box"><svg><use href="#icon-globe"></use></svg></div>
+              <span>Web Profil CV</span>
+            </button>
+            <button type="button" class="more-menu-item admin-only" onclick="pilihMenuMobile('m11-user')">
+              <div class="more-icon-box"><svg><use href="#icon-shield-user"></use></svg></div>
+              <span>Control User</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="pilihMenuMobile('m12-profil')">
+              <div class="more-icon-box"><svg><use href="#icon-user"></use></svg></div>
+              <span>Profil Saya</span>
+            </button>
+            <button type="button" class="more-menu-item more-menu-item-danger" onclick="tutupSheetLainnya(); prosesLogout();">
+              <div class="more-icon-box" style="background: #FEE2E2; color: #DC2626;"><svg><use href="#icon-logout"></use></svg></div>
+              <span style="color: #DC2626; font-weight: 700;">Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Sheet: Filter Data -->
+    <div id="mobile-filter-sheet" class="mobile-sheet-backdrop sembunyi" onclick="tutupFilterSheet(event)">
+      <div class="mobile-sheet-content">
+        <div class="mobile-sheet-handle"></div>
+        <div class="mobile-sheet-header">
+          <div class="flex-center gap-2">
+            <svg style="width: 18px; height: 18px; color: var(--primary);"><use href="#icon-filter"></use></svg>
+            <span class="font-bold text-base" id="mobile-filter-sheet-title" style="color: #0F172A;">Filter Data</span>
+          </div>
+          <button type="button" class="btn-close-sheet" onclick="tutupFilterSheet()">&times;</button>
+        </div>
+        <div class="mobile-sheet-body" id="mobile-filter-sheet-body">
+        </div>
+        <div class="mobile-sheet-footer flex-center gap-2" style="padding: 12px 16px; border-top: 1px solid var(--border); background: #FFFFFF;">
+          <button type="button" class="btn btn-outline flex-1" onclick="resetFilterAktif()" style="min-height: 44px; font-weight: 600;">Reset</button>
+          <button type="button" class="btn btn-utama flex-1" onclick="tutupFilterSheet()" style="min-height: 44px; font-weight: 700;">Terapkan Filter</button>
+        </div>
+      </div>
+    </div>
+<!-- ===== AKHIR BLOK: LAYOUT_APP ===== -->

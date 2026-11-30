@@ -1,0 +1,16 @@
+{
+  "name": "cv-bhaskara-management-system",
+  "version": "1.0.0",
+  "description": "Sistem Manajemen Operasional & Keuangan CV Bhaskara Solusindo Utama",
+  "main": "Database.js",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:ci": "playwright test --reporter=github,html",
+    "test:e2e:headed": "playwright test --headed",
+    "serve:harness": "node tests/harness/server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

@@ -1,0 +1,149 @@
+<!-- LandingPage.html -->
+<!-- ===== BLOK: LANDING_PAGE ===== -->
+  <div id="halaman-landing">
+    <nav class="landing-nav">
+      <div class="container nav-container">
+        <div class="brand flex-center gap-2" style="justify-content: flex-start;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Logo_Bhaskara_Solusindo_Utama_Fix.jpg/250px-Logo_Bhaskara_Solusindo_Utama_Fix.jpg" alt="Logo CV Bhaskara" style="height: 38px; width: 38px; object-fit: cover; border-radius: 8px;">
+          <span id="brand-name-landing">CV Bhaskara Solusindo Utama</span>
+        </div>
+        <div class="nav-links desktop-only" id="landing-nav-links">
+          <a href="#profil" class="nav-landing-link aktif">Profil Korporat</a>
+          <a href="#portofolio" class="nav-landing-link">Portofolio</a>
+          <a href="#kontak" class="nav-landing-link">Hubungi Kami</a>
+        </div>
+        <button type="button" class="btn btn-utama" id="btn-masuk-sistem" onclick="tampilHalaman('halaman-login')">Masuk Sistem</button>
+      </div>
+    </nav>
+
+    <div id="profil" class="hero-wrapper">
+      <header class="hero container">
+        <div class="hero-anim-logo" style="margin-bottom: 20px;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Logo_Bhaskara_Solusindo_Utama_Fix.jpg/250px-Logo_Bhaskara_Solusindo_Utama_Fix.jpg" alt="Logo CV Bhaskara" style="width: 96px; height: 96px; object-fit: cover; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.25);">
+        </div>
+        <div class="hero-badge hero-anim-badge">PROFIL KORPORASI RESMI</div>
+        <h1 class="hero-title hero-anim-title" id="hero-title-landing">CV Bhaskara Solusindo Utama</h1>
+        <p class="hero-desc hero-anim-desc" id="hero-desc-landing">Mitra terpercaya penyedia layanan pengadaan teknologi informasi, instalasi infrastruktur jaringan, dan solusi operasional bisnis berintegritas tinggi.</p>
+        <div class="hero-anim-btn">
+          <a href="#portofolio" class="btn btn-utama">Lihat Portofolio</a>
+        </div>
+      </header>
+    </div>
+
+    <section id="portofolio" class="container section">
+      <div class="reveal-on-scroll">
+        <h2 class="section-title">Rekam Jejak Operasional</h2>
+        <h3 class="section-subtitle">Portofolio Proyek</h3>
+      </div>
+      <div class="grid grid-2" id="grid-portofolio">
+        <!-- Diisi JS -->
+        <div class="state-loading">Memuat portofolio...</div>
+      </div>
+    </section>
+
+    <section id="kontak" class="container section">
+      <div class="reveal-on-scroll">
+        <h2 class="section-title">Saluran Komunikasi</h2>
+        <h3 class="section-subtitle">Kontak Perusahaan</h3>
+      </div>
+      <div class="grid grid-2">
+        <div class="kartu kontak-card-premium reveal-on-scroll reveal-delay-1" style="display: flex; flex-direction: column; justify-content: space-between; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); background: var(--surface); padding: 24px;">
+          <div>
+            <!-- Header Kartu Kantor Operasional -->
+            <div class="flex-between mb-4" style="align-items: flex-start; border-bottom: 1px solid #F1F5F9; padding-bottom: 16px;">
+              <div class="flex-center gap-2" style="justify-content: flex-start;">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 6px rgba(37,99,235,0.12);">
+                  <svg style="width: 22px; height: 22px;"><use href="#icon-home"></use></svg>
+                </div>
+                <div>
+                  <h4 class="judul-kartu" style="font-size: 17px; margin-bottom: 2px; color: #0F172A;">Kantor Operasional</h4>
+                  <div class="text-xs text-redup" style="color: #64748B;">Pusat Pelayanan &amp; Administrasi CV</div>
+                </div>
+              </div>
+              <span class="badge badge-sukses text-xs" style="font-weight: 700; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px;">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+                <span>Buka</span>
+              </span>
+            </div>
+
+            <!-- Rincian Informasi Kontak -->
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              
+              <!-- Item 1: Alamat -->
+              <div class="kontak-row-card" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid #F1F5F9; transition: all 0.2s ease;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;">
+                  <svg style="width: 18px; height: 18px;"><use href="#icon-map-pin"></use></svg>
+                </div>
+                <div style="flex: 1;">
+                  <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748B; margin-bottom: 3px;">Alamat Kantor</div>
+                  <div id="kontak-alamat" style="font-size: 14px; font-weight: 600; color: #1E293B; line-height: 1.4;">-</div>
+                </div>
+              </div>
+
+              <!-- Item 2: Telepon / WhatsApp -->
+              <div class="kontak-row-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid #F1F5F9; transition: all 0.2s ease;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg style="width: 18px; height: 18px;"><use href="#icon-phone"></use></svg>
+                </div>
+                <div style="flex: 1;">
+                  <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748B; margin-bottom: 3px;">Telepon / WhatsApp</div>
+                  <a href="#" id="kontak-telepon-link" style="font-size: 14px; font-weight: 700; color: #0F172A; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                    <span id="kontak-telepon">-</span>
+                  </a>
+                </div>
+                <a href="#" id="kontak-wa-btn" target="_blank" class="btn btn-sm" style="background: #22C55E; color: #FFFFFF; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 6px; box-shadow: 0 2px 6px rgba(34,197,94,0.25); display: inline-flex; align-items: center; gap: 4px;">
+                  Hubungi
+                </a>
+              </div>
+
+              <!-- Item 3: Email -->
+              <div class="kontak-row-card" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid #F1F5F9; transition: all 0.2s ease;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: #FEF3C7; color: #B45309; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg style="width: 18px; height: 18px;"><use href="#icon-mail"></use></svg>
+                </div>
+                <div style="flex: 1; min-width: 0;">
+                  <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748B; margin-bottom: 3px;">Email Korespondensi</div>
+                  <a href="#" id="kontak-email-link" style="font-size: 13px; font-weight: 600; color: #2563EB; text-decoration: none; word-break: break-all;">
+                    <span id="kontak-email">-</span>
+                  </a>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Footer Kartu: Jam Operasional -->
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px dashed #E2E8F0; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #64748B;">
+            <div class="flex-center gap-1" style="justify-content: flex-start;">
+              <svg style="width: 14px; height: 14px; color: #94A3B8;"><use href="#icon-curve"></use></svg>
+              <span>Jam Layanan: <strong>Senin - Sabtu (08.00 - 17.00 WIB)</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="kartu reveal-on-scroll reveal-delay-2" style="padding: 0; overflow: hidden; position: relative; min-height: 280px; border-radius: 16px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); display: flex; flex-direction: column;">
+            <iframe 
+                id="kontak-map-iframe" 
+                src="https://maps.google.com/maps?q=Jl.+Raya+Soekarno-Hatta+No.+428%2C+Bandung&t=m&z=15&output=embed" 
+                style="width: 100%; height: 100%; min-height: 280px; border: 0; display: block; flex: 1;" 
+                allowfullscreen="" 
+                loading="lazy" 
+                referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+            <div style="position: absolute; bottom: 12px; right: 12px; z-index: 2;">
+                <a href="https://maps.google.com" target="_blank" id="kontak-map-link" class="btn btn-sm btn-outline" style="background: rgba(255, 255, 255, 0.95); box-shadow: 0 4px 12px rgba(0,0,0,0.12); font-weight: 700; color: #1E293B; display: inline-flex; align-items: center; gap: 6px;">
+                    <svg style="width: 14px; height: 14px; color: #2563EB;"><use href="#icon-curve"></use></svg>
+                    <span>Buka Maps &rarr;</span>
+                </a>
+            </div>
+        </div>
+      </div>
+    </section>
+    
+    <footer class="landing-footer">
+        <div class="container flex-between text-sm">
+            <div>© 2024 CV Bhaskara Solusindo Utama.</div>
+            <div class="desktop-only">Kepatuhan Hukum | Struktur Organisasi | Portal Karyawan</div>
+        </div>
+    </footer>
+  </div>
+<!-- ===== AKHIR BLOK: LANDING_PAGE ===== -->

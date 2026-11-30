@@ -1,0 +1,1204 @@
+<!-- Modal.html -->
+<!-- ===== BLOK: FORM_MODAL ===== -->
+  <!-- Modal Detail Proyek & Belanja Harian -->
+  <div id="modal-detail-proyek" class="modal-backdrop sembunyi">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <div class="flex-center gap-2" style="justify-content: flex-start; flex-wrap: wrap;">
+            <h3 class="judul-kartu" id="detail-proyek-nama">Detail Proyek</h3>
+            <span class="badge" id="detail-proyek-status-badge">Berjalan</span>
+            <span class="badge badge-kuning sembunyi" id="detail-proyek-landing-badge">⭐ Tampil di Landing Page</span>
+          </div>
+          <div class="text-xs text-redup mt-1" id="detail-proyek-klien-sub">Klien: -</div>
+        </div>
+        <div class="flex-center gap-2">
+          <button type="button" class="btn btn-outline btn-sm admin-only flex-center gap-1" id="detail-btn-toggle-landing" onclick="toggleBintangDariDetail()" title="Atur apakah proyek ini ditampilkan di landing page" style="border-radius: 8px;">
+            <span id="detail-star-icon">⭐</span>
+            <span id="detail-star-text">Tampil di Landing</span>
+          </button>
+          <button type="button" class="btn-icon" onclick="tutupModal('modal-detail-proyek')"><svg><use href="#icon-x"></use></svg></button>
+        </div>
+      </div>
+
+      <div class="modal-body" style="max-height: 80vh; overflow-y: auto;">
+        <!-- Banner Invoice Otomatis Jika Proyek Selesai -->
+        <div id="detail-proyek-invoice-banner" class="kartu p-3 mb-3 sembunyi" style="background: #EFF6FF; border: 1px solid #93C5FD;">
+          <div class="flex-between flex-wrap gap-2">
+            <div class="flex-center gap-2">
+              <span class="badge badge-biru font-bold">Invoice Otomatis Terbuat</span>
+              <span class="text-sm">Invoice tagihan proyek ini telah otomatis terbuat di menu <strong>Invoice Tagihan</strong> dengan total sesuai nilai kontrak.</span>
+            </div>
+            <button type="button" class="btn btn-utama btn-sm" onclick="lihatInvoiceProyek()">Buka Invoice Tagihan</button>
+          </div>
+        </div>
+
+        <!-- Dokumentasi Foto Proyek -->
+        <div id="detail-proyek-foto-box" class="kartu p-3 mb-4 sembunyi" style="background: #FFFFFF; border: 1px solid #E2E8F0;">
+          <div class="flex-between mb-2">
+            <span class="font-bold text-xs" style="color: #334155; display: flex; align-items: center; gap: 6px;">
+              <span>📷</span> Foto Dokumentasi Proyek (Landing Page)
+            </span>
+            <button type="button" class="btn btn-outline btn-xs admin-only" onclick="bukaUploadFotoDariDetail()" style="font-size: 11px;">
+              Ganti / Atur Foto
+            </button>
+          </div>
+          <div style="width: 100%; height: 200px; border-radius: 10px; overflow: hidden; background: #F8FAFC; border: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: center;">
+            <img id="detail-proyek-foto-img" src="" alt="Foto Proyek" style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+        </div>
+
+        <div id="detail-proyek-no-foto-box" class="kartu p-3 mb-4 sembunyi admin-only" style="background: #F8FAFC; border: 1px dashed #CBD5E1; text-align: center;">
+          <div class="text-xs text-redup mb-2">Belum ada foto dokumentasi untuk proyek ini. Foto akan ditampilkan di portofolio landing page.</div>
+          <button type="button" class="btn btn-outline btn-xs" onclick="bukaUploadFotoDariDetail()">
+            + Unggah Foto Proyek
+          </button>
+        </div>
+
+        <!-- Ringkasan Anggaran Proyek -->
+        <div class="grid grid-3 mb-4 gap-2">
+          <div class="kartu p-3 bg-abu">
+            <div class="text-xs text-redup">NILAI KONTRAK</div>
+            <div class="font-bold text-utama text-lg" id="detail-proyek-nilai">Rp 0</div>
+          </div>
+          <div class="kartu p-3 bg-abu">
+            <div class="text-xs text-redup">TOTAL BELANJA PROYEK</div>
+            <div class="font-bold text-bahaya text-lg" id="detail-proyek-total-belanja">Rp 0</div>
+          </div>
+          <div class="kartu p-3 bg-abu">
+            <div class="text-xs text-redup">LABA PROYEK</div>
+            <div class="font-bold text-sukses text-lg" id="detail-proyek-sisa-anggaran">Rp 0</div>
+          </div>
+        </div>
+
+        <!-- Pembagian Laba & Dividen Proyek (Jika Lunas) -->
+        <div id="detail-proyek-dividen-box" class="kartu mb-4 p-3 sembunyi" style="background: #F0FDF4; border: 1px solid #86EFAC;">
+          <div class="flex-between flex-wrap gap-2 mb-2">
+            <div class="flex-center gap-2">
+              <span class="badge badge-sukses font-bold">Dividen Proyek Otomatis</span>
+              <span class="font-bold text-sm" style="color: #166534;">Pembagian Laba Bersih Setelah Pajak (11%)</span>
+            </div>
+            <span class="text-xs font-bold" id="detail-proyek-laba-bersih-badge" style="color: #166534;">Laba Bersih: Rp 0</span>
+          </div>
+          <div class="grid grid-3 gap-2 mb-2">
+            <div class="bg-putih p-2 radius-sm shadow-xs" style="border-left: 3px solid #3B82F6;">
+              <div class="text-xs text-redup">SEKUTU PASIF (30%)</div>
+              <div class="font-bold text-sm text-utama" id="detail-proyek-div-pasif">Rp 0</div>
+              <div class="text-xs text-redup">Alokasi Investor Pasif</div>
+            </div>
+            <div class="bg-putih p-2 radius-sm shadow-xs" style="border-left: 3px solid #10B981;">
+              <div class="text-xs text-redup">OPERASIONAL CV (20%)</div>
+              <div class="font-bold text-sm" style="color: #10B981;" id="detail-proyek-div-operasional">Rp 0</div>
+              <div class="text-xs text-redup">Cadangan Kas &amp; Operasional</div>
+            </div>
+            <div class="bg-putih p-2 radius-sm shadow-xs" style="border-left: 3px solid #7C3AED;">
+              <div class="text-xs text-redup">SEKUTU AKTIF (50%)</div>
+              <div class="font-bold text-sm" style="color: #7C3AED;" id="detail-proyek-div-aktif">Rp 0</div>
+              <div class="text-xs text-redup">Alokasi Pengelola Aktif</div>
+            </div>
+          </div>
+          <div id="detail-proyek-dividen-rincian" class="text-xs text-redup mt-2 pt-2" style="border-top: 1px dashed #BBF7D0;"></div>
+        </div>
+
+        <!-- Form Input Belanja Harian Proyek -->
+        <div class="kartu mb-4 admin-only" style="border: 1px solid #BFDBFE; background: #F8FAFC;">
+          <div class="flex-between mb-2">
+            <h4 class="font-bold text-utama text-sm flex-center gap-2">
+              <svg style="width: 16px; height: 16px;"><use href="#icon-receipt"></use></svg>
+              Daftar Belanja Kebutuhan Proyek (Manual Admin)
+            </h4>
+            <span class="text-xs text-redup">Pilihan Belanja Kas atau Ambil Stok Persediaan</span>
+          </div>
+          <form id="form-belanja-proyek" onsubmit="simpanBelanjaHarianProyek(event)">
+            <input type="hidden" id="belanja-proyek-id">
+
+            <!-- Pilihan Sumber Pengadaan Belanja Proyek -->
+            <div class="form-group mb-2 p-2 radius-sm" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
+              <label class="text-xs font-bold text-utama mb-1" style="display: block;">Sumber Pengadaan Barang / Kebutuhan:</label>
+              <div class="flex-center gap-4" style="justify-content: flex-start;">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
+                  <input type="radio" name="belanja-sumber" id="sumber-kas" value="kas" checked onchange="ubahSumberBelanjaProyek()">
+                  <span>💵 Belanja Baru / Kas (Masuk Arus Kas)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
+                  <input type="radio" name="belanja-sumber" id="sumber-persediaan" value="persediaan" onchange="ubahSumberBelanjaProyek()">
+                  <span>📦 Ambil dari Persediaan / Stok (Potong Stok, Bebas Arus Kas)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Bagian Pemilihan Barang Persediaan (hanya tampil jika ambil persediaan) -->
+            <div id="box-ambil-persediaan" class="form-group mb-2 p-2 radius-sm sembunyi" style="background: #FEF3C7; border: 1px dashed #F59E0B;">
+              <label class="text-xs font-bold text-navy">Pilih Barang dari Persediaan Gudang:</label>
+              <select id="belanja-pilih-persediaan" class="input p-2 text-sm" onchange="pilihBarangPersediaanBelanja()">
+                <option value="">-- Pilih Barang dari Gudang Persediaan --</option>
+              </select>
+              <div id="info-stok-persediaan" class="text-xs mt-1 font-bold text-navy"></div>
+            </div>
+
+            <div class="grid grid-2 gap-2 mb-2">
+              <div class="form-group mb-1">
+                <label class="text-xs">Tanggal Belanja / Pengambilan</label>
+                <input type="date" id="belanja-tgl" class="input p-2 text-sm" required>
+              </div>
+              <div class="form-group mb-1">
+                <label class="text-xs">Kategori Kebutuhan</label>
+                <select id="belanja-item" class="input p-2 text-sm" required>
+                  <option value="Material Proyek">Material Proyek</option>
+                  <option value="Perangkat & Komponen IT">Perangkat &amp; Komponen IT</option>
+                  <option value="Kabel & Peralatan Jaringan">Kabel &amp; Peralatan Jaringan</option>
+                  <option value="Sparepart & Aksesoris">Sparepart &amp; Aksesoris</option>
+                  <option value="Upah/Gaji Proyek">Upah/Gaji Proyek</option>
+                  <option value="Operasional Harian Proyek">Operasional Harian Proyek</option>
+                  <option value="Peralatan Kerja">Peralatan Kerja</option>
+                  <option value="Transportasi &amp; Logistik">Transportasi &amp; Logistik</option>
+                  <option value="Konsumsi Proyek">Konsumsi Proyek</option>
+                  <option value="Lain-lain">Lain-lain</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Qty, Satuan, Harga Satuan, Total Belanja -->
+            <div class="grid grid-3 gap-2 mb-2">
+              <div class="form-group mb-1">
+                <label class="text-xs">Jumlah (Qty)</label>
+                <input type="text" inputmode="decimal" id="belanja-qty" class="input p-2 text-sm" value="1" placeholder="1" oninput="hitungTotalBelanjaProyek()">
+              </div>
+              <div class="form-group mb-1">
+                <label class="text-xs">Harga Satuan (Rp)</label>
+                <input type="text" inputmode="decimal" id="belanja-harga-satuan" class="input p-2 text-sm" placeholder="Contoh: 50000 atau 12500,50" oninput="hitungTotalBelanjaProyek()">
+              </div>
+              <div class="form-group mb-1">
+                <label class="text-xs">Total Nominal (Rp)</label>
+                <input type="text" inputmode="decimal" id="belanja-nominal" class="input p-2 text-sm font-bold text-bahaya" placeholder="Total Belanja" required>
+              </div>
+            </div>
+
+            <div class="form-group mb-1">
+              <label class="text-xs">Uraian / Keterangan Belanja</label>
+              <input type="text" id="belanja-keterangan" class="input p-2 text-sm" placeholder="Contoh: Beli semen &amp; paku proyek" required>
+            </div>
+
+            <div class="text-right mt-2">
+              <button type="submit" class="btn btn-utama btn-sm" id="btn-simpan-belanja-proyek">
+                + Catat Belanja Proyek
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tabel Riwayat Belanja Harian Proyek -->
+        <div>
+          <div class="flex-between mb-2">
+            <h4 class="font-bold text-sm">Riwayat Belanja Harian Proyek</h4>
+            <div class="flex-center gap-2">
+              <button type="button" class="btn btn-excel btn-sm desktop-only" style="padding: 3px 10px; font-size: 11px;" onclick="eksporExcelMenu('belanja_proyek')" title="Download Riwayat Belanja Proyek ke Excel">
+                <svg style="width: 12px; height: 12px;"><use href="#icon-file-spreadsheet"></use></svg>
+                <span>Download Excel</span>
+              </button>
+              <span class="text-xs text-redup" id="detail-proyek-jumlah-transaksi">0 Transaksi</span>
+            </div>
+          </div>
+          <div class="table-responsive bg-putih radius-lg" style="max-height: 250px; overflow-y: auto;">
+            <table class="tabel w-100 text-sm card-table-mobile" id="tabel-belanja-proyek">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kebutuhan &amp; Sumber</th>
+                  <th>Uraian / Barang</th>
+                  <th class="text-center">Qty</th>
+                  <th class="text-right">Harga Satuan</th>
+                  <th class="text-right">Total Nominal</th>
+                  <th class="admin-only text-right" style="width: 60px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-belanja-proyek">
+                <tr><td colspan="7" class="text-center py-4 text-redup">Belum ada catatan belanja.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="tutupModal('modal-detail-proyek')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Proyek -->
+  <div id="modal-proyek" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-proyek">Tambah Proyek</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-proyek')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-proyek" onsubmit="simpanDataProyek(event)">
+        <div class="modal-body">
+          <input type="hidden" id="proyek-id">
+          <div class="form-group">
+            <label>Nama Proyek</label>
+            <input type="text" id="proyek-nama" class="input" required>
+          </div>
+          <div class="form-group">
+            <label>Klien</label>
+            <input type="text" id="proyek-klien" class="input" required>
+          </div>
+          <div class="form-group">
+            <label>Nilai Kontrak</label>
+            <input type="text" inputmode="decimal" id="proyek-nilai" class="input" required placeholder="Contoh: 50000000 atau 12500000,50">
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="proyek-status" class="input" required>
+              <option value="Perencanaan">Perencanaan</option>
+              <option value="Berjalan">Berjalan</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Lunas">Lunas</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+
+          <!-- Foto / Dokumentasi Proyek -->
+          <div class="form-group mb-3">
+            <label class="font-bold text-xs" style="color: #334155;">Foto / Dokumentasi Proyek</label>
+            <input type="hidden" id="proyek-foto-data">
+            
+            <div id="proyek-foto-container" style="border: 2px dashed #CBD5E1; border-radius: 12px; padding: 14px; text-align: center; background: #F8FAFC; transition: all 0.2s;">
+              <div id="proyek-foto-preview-box" class="sembunyi mb-2" style="position: relative; max-width: 320px; margin: 0 auto;">
+                <img id="proyek-foto-preview-img" src="" alt="Pratinjau Foto Proyek" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid #E2E8F0; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                <button type="button" class="btn btn-danger btn-xs" onclick="hapusFotoProyek()" style="position: absolute; top: 6px; right: 6px; border-radius: 6px; padding: 2px 8px; font-size: 11px;">
+                  ✕ Hapus
+                </button>
+              </div>
+
+              <div id="proyek-foto-upload-prompt">
+                <div style="font-size: 28px; margin-bottom: 4px;">📷</div>
+                <div class="text-sm font-semibold" style="color: #334155;">Pilih Foto Proyek</div>
+                <div class="text-xs text-redup mb-2">JPG, PNG, atau WEBP (Otomatis dioptimasi untuk Landing Page)</div>
+                <button type="button" class="btn btn-outline btn-sm flex-center gap-1 mx-auto" onclick="document.getElementById('proyek-foto-file').click()" style="margin: 0 auto;">
+                  <svg style="width: 14px; height: 14px;"><use href="#icon-image"></use></svg>
+                  <span>Pilih Gambar dari Perangkat</span>
+                </button>
+              </div>
+              <input type="file" id="proyek-foto-file" accept="image/*" style="display: none;" onchange="handlePilihFotoProyek(event)">
+            </div>
+            
+            <div class="mt-2 text-xs text-redup">
+              Atau tempelkan tautan/URL foto:
+            </div>
+            <input type="url" id="proyek-foto-url" class="input input-sm mt-1" placeholder="Tautan URL gambar (misal: https:...)" onchange="handleInputUrlFotoProyek(this.value)">
+          </div>
+
+          <div class="form-group" style="margin-top: 12px; padding: 10px 12px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-weight: 600; font-size: 13px; color: #92400E;">
+              <input type="checkbox" id="proyek-landingpage" style="width: 18px; height: 18px; cursor: pointer;">
+              <span>⭐ Tampilkan di Portofolio Landing Page</span>
+            </label>
+            <div class="text-redup text-xs" style="margin-top: 4px; margin-left: 26px;">
+              Jika dicentang, proyek ini akan dipublikasikan dan ditampilkan di halaman depan korporat (Landing Page).
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-proyek')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-proyek">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <!-- Modal Arus Kas -->
+  <div id="modal-aruskas" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-aruskas">Tambah Transaksi</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-aruskas')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-aruskas" onsubmit="simpanDataArusKas(event)">
+        <div class="modal-body">
+          <input type="hidden" id="kas-id">
+          <div class="form-group">
+            <label>Tanggal Transaksi</label>
+            <input type="date" id="kas-tgl" class="input" required>
+          </div>
+          <div class="form-group">
+            <label>Jenis Arus Kas</label>
+            <select id="kas-jenis" class="input" required onchange="perbaruiPilihanKategoriKas()">
+              <option value="Pengeluaran (Belanja)">Pengeluaran (Belanja)</option>
+              <option value="Pemasukan">Pemasukan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kategori Transaksi</label>
+            <select id="kas-kat" class="input" required onchange="perbaruiPilihanItemKas()">
+              <!-- Diisi secara dinamis sesuai Jenis Arus Kas -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kategori Item</label>
+            <select id="kas-item" class="input" required onchange="periksaKategoriItemKas()">
+              <!-- Diisi secara dinamis sesuai Kategori Transaksi -->
+            </select>
+          </div>
+          <div class="form-group sembunyi" id="form-group-kas-pemodal">
+            <label id="label-kas-pemodal">Nama Pemodal / Sekutu</label>
+            <select id="kas-pemodal" class="input">
+              <option value="">-- Pilih Pemodal / Sekutu --</option>
+            </select>
+            <small class="text-xs text-redup">Pilih pemodal untuk disinkronkan ke menu Pencatatan Modal.</small>
+          </div>
+          <div class="form-group sembunyi" id="form-group-kas-proyek">
+            <label id="label-kas-proyek">Proyek Terkait</label>
+            <select id="kas-proyek" class="input">
+              <option value="">-- Pilih Proyek --</option>
+            </select>
+            <small class="text-xs text-redup">Hubungkan transaksi ini dengan proyek bersangkutan.</small>
+          </div>
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Jumlah (Qty)</label>
+              <input type="text" inputmode="decimal" id="kas-qty" class="input" value="1" placeholder="1" oninput="hitungTotalKasDariSatuan()">
+            </div>
+            <div class="form-group mb-1">
+              <label>Harga Satuan (Rp)</label>
+              <input type="text" inputmode="decimal" id="kas-harga-satuan" class="input" placeholder="Opsional" oninput="hitungTotalKasDariSatuan()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Total Nominal (Rp)</label>
+            <input type="text" inputmode="decimal" id="kas-nom" class="input font-bold" required placeholder="Contoh: 500000 atau 12500,50">
+          </div>
+          <div class="form-group">
+            <label>Keterangan / Uraian</label>
+            <input type="text" id="kas-ket" class="input" placeholder="Uraian atau catatan transaksi (opsional)">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-aruskas')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-aruskas">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Sekutu Pasif (30%) -->
+  <div id="modal-sekutupasif" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-sekutupasif">Tambah Sekutu Pasif</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-sekutupasif')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-sekutupasif" onsubmit="simpanDataSekutuPasif(event)">
+        <div class="modal-body">
+          <input type="hidden" id="sekutupasif-id">
+          <div class="form-group">
+            <label>Nama Sekutu Pasif</label>
+            <input type="text" id="sekutupasif-nama" class="input" placeholder="Nama lengkap sekutu pasif" required>
+          </div>
+          <div class="form-group">
+            <label>Jenis Sekutu</label>
+            <select id="sekutupasif-jenis" class="input" required>
+              <option value="Pasif" selected>Sekutu Pasif (Investor/Permodalan)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Porsi Internal dalam Kelompok Pasif (%)</label>
+            <input type="text" inputmode="decimal" id="sekutupasif-persen" class="input" placeholder="Contoh: 50 atau 33,33" required>
+            <small class="text-redup">Catatan: Total seluruh sekutu pasif (2 orang) wajib = 100%.</small>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="sekutupasif-status" class="input" required>
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-sekutupasif')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-sekutupasif">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Sekutu Aktif (50%) -->
+  <div id="modal-sekutuaktif" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-sekutuaktif">Tambah Sekutu Aktif</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-sekutuaktif')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-sekutuaktif" onsubmit="simpanDataSekutuAktif(event)">
+        <div class="modal-body">
+          <input type="hidden" id="sekutuaktif-id">
+          <div class="form-group">
+            <label>Nama Sekutu Aktif</label>
+            <input type="text" id="sekutuaktif-nama" class="input" placeholder="Nama lengkap sekutu aktif" required>
+          </div>
+          <div class="form-group">
+            <label>Peran / Jabatan Sekutu Aktif</label>
+            <select id="sekutuaktif-jenis" class="input" required>
+              <option value="Aktif Pengelola">Aktif Pengelola (Direktur / Operasional Utama)</option>
+              <option value="Aktif Komisaris">Aktif Komisaris (Pengarah / Penasihat)</option>
+              <option value="Aktif Pengawas">Aktif Pengawas (Pengawasan & Tata Kelola)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Porsi Internal dalam Kelompok Aktif (%)</label>
+            <input type="text" inputmode="decimal" id="sekutuaktif-persen" class="input" placeholder="Contoh: 40 atau 25,5" required>
+            <small class="text-redup">Catatan: Total seluruh sekutu aktif (3 orang) wajib = 100%.</small>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="sekutuaktif-status" class="input" required>
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-sekutuaktif')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-sekutuaktif">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pencatatan Modal -->
+  <div id="modal-modal" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-modal">Catat Transaksi Modal</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-modal')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-modal" onsubmit="simpanDataModal(event)">
+        <div class="modal-body">
+          <input type="hidden" id="modal-id">
+          <div class="form-group">
+            <label>Tanggal Transaksi</label>
+            <input type="date" id="modal-tgl" class="input" required>
+          </div>
+          <div class="form-group">
+            <label>Sekutu Terkait</label>
+            <select id="modal-sekutu-pilih" class="input" required>
+              <option value="">-- Pilih Sekutu --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Jenis Transaksi Modal</label>
+            <select id="modal-jenis" class="input" required>
+              <option value="Setoran Modal">Setoran Modal (+)</option>
+              <option value="Penarikan Modal">Penarikan Modal (-)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nominal (Rp)</label>
+            <input type="text" inputmode="decimal" id="modal-nominal" class="input" placeholder="Contoh: 25000000 atau 1500000,50" required>
+          </div>
+          <div class="form-group">
+            <label>Keterangan</label>
+            <input type="text" id="modal-ket" class="input" placeholder="Catatan transaksi">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-modal')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-modal">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Penarikan Dividen -->
+  <div id="modal-penarikan-dividen" class="modal-backdrop sembunyi">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-penarikan-dividen">Tarik Dividen Sekutu</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-penarikan-dividen')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-penarikan-dividen" onsubmit="simpanDataPenarikanDividen(event)" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="penarikan-dividen-id">
+          <input type="hidden" id="penarikan-dividen-id-proyek">
+          <input type="hidden" id="penarikan-dividen-nama-proyek">
+          <input type="hidden" id="penarikan-dividen-id-sekutu-hidden">
+
+          <!-- Box Pemberitahuan Alur Pengajuan User (Menunggu Persetujuan Admin) -->
+          <div id="penarikan-info-alur-box" class="p-3 mb-3 radius-md sembunyi" style="background: #FFFBEB; border: 1.5px solid #FDE68A; color: #92400E; font-size: 12.5px; line-height: 1.45;">
+            <div class="font-bold flex-center gap-1 mb-1" style="justify-content: flex-start; color: #B45309; font-size: 13px;">
+              <span>⏳</span> <span>Pengajuan Penarikan Dividen</span>
+            </div>
+            <span>Pengajuan ini akan diteruskan ke Admin untuk diverifikasi. Setelah dana diserahkan/diterima dan disetujui Admin pada Riwayat Penarikan Dividen, status penarikan akan selesai dicairkan dan otomatis terekam pada Buku Arus Kas.</span>
+          </div>
+
+          <!-- Box Info Penarikan Khusus Proyek -->
+          <div id="penarikan-info-proyek-box" class="p-2 mb-3 radius-sm sembunyi" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
+            <div class="text-xs font-bold text-utama flex-center gap-1" style="justify-content: flex-start;">
+              <span>📁</span> <span id="penarikan-info-proyek-nama">Proyek: -</span>
+            </div>
+            <div class="text-xs text-redup mt-1" id="penarikan-info-proyek-hak">Alokasi hak dividen proyek ini: Rp 0</div>
+          </div>
+          
+          <div class="form-group mb-3">
+            <label>Sekutu Penerima <span class="text-bahaya">*</span></label>
+            <select id="penarikan-dividen-sekutu" class="input" required onchange="perbaruiInfoSaldoPenarikan()">
+              <option value="">-- Pilih Sekutu Pemodal/Pengurus --</option>
+            </select>
+          </div>
+
+          <!-- Box Info Saldo Dividen Tersedia -->
+          <div id="box-info-saldo-dividen" class="p-3 mb-3 radius-md sembunyi" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+            <div class="flex-between">
+              <span class="text-xs font-semibold" style="color: #166534;">Saldo Dividen Tersedia</span>
+              <span class="badge badge-sukses text-xs font-bold" id="info-penarikan-kelompok">-</span>
+            </div>
+            <div class="text-2xl font-bold mt-1" id="info-penarikan-saldo" style="color: #15803D;">Rp 0</div>
+            <div class="text-xs mt-1" id="info-penarikan-detail" style="color: #166534;">Total Hak: Rp 0 | Sudah Ditarik: Rp 0</div>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-3">
+            <div class="form-group">
+              <label>Tanggal Penarikan <span class="text-bahaya">*</span></label>
+              <input type="date" id="penarikan-dividen-tanggal" class="input" required>
+            </div>
+            <div class="form-group">
+              <label>Metode Penyaluran</label>
+              <select id="penarikan-dividen-metode" class="input" required>
+                <option value="Transfer Bank">Transfer Bank</option>
+                <option value="Kas Tunai">Kas Tunai</option>
+                <option value="Cek / Bilyet Giro">Cek / Bilyet Giro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Nominal Penarikan (Rp) <span class="text-bahaya">*</span></label>
+            <input type="text" inputmode="decimal" id="penarikan-dividen-nominal" class="input" placeholder="0" required>
+            <small class="text-xs text-redup mt-1" id="hint-maks-penarikan" style="display:block;">Nominal penarikan tidak boleh melebihi saldo dividen yang tersedia.</small>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Keterangan / Catatan Penarikan</label>
+            <textarea id="penarikan-dividen-keterangan" class="input" rows="2" placeholder="Contoh: Pencairan dividen proyek lunas termin 1 via transfer BCA"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-penarikan-dividen')">Batal</button>
+          <button type="button" class="btn btn-utama" id="btn-simpan-penarikan-dividen" onclick="simpanDataPenarikanDividen(event)">Proses Penarikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pajak -->
+  <div id="modal-pajak" class="modal-backdrop sembunyi">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-pajak">Catat Kewajiban Pajak</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-pajak')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-pajak" onsubmit="simpanDataPajak(event)">
+        <div class="modal-body">
+          <input type="hidden" id="pajak-id">
+          <div class="form-group">
+            <label>Jenis Pajak</label>
+            <select id="pajak-jenis" class="input" required>
+              <option value="PPN (11% Laba Proyek)">PPN (11% Laba Proyek)</option>
+              <option value="PPh Final PP 23/55 (0.5%)">PPh Final PP 23/55 (0.5%)</option>
+              <option value="PPh Pasal 21">PPh Pasal 21 (Gaji/Tenaga Ahli)</option>
+              <option value="PPh Pasal 23">PPh Pasal 23 (Jasa/Sewa)</option>
+              <option value="PPN">PPN (Pajak Pertambahan Nilai)</option>
+              <option value="PBB">PBB (Pajak Bumi &amp; Bangunan)</option>
+              <option value="Pajak Lainnya">Pajak Lainnya</option>
+            </select>
+          </div>
+          <div class="grid grid-2 gap-2">
+            <div class="form-group">
+              <label>Masa Bulan</label>
+              <select id="pajak-bulan" class="input" required>
+                <option value="Januari">Januari</option>
+                <option value="Februari">Februari</option>
+                <option value="Maret">Maret</option>
+                <option value="April">April</option>
+                <option value="Mei">Mei</option>
+                <option value="Juni">Juni</option>
+                <option value="Juli">Juli</option>
+                <option value="Agustus">Agustus</option>
+                <option value="September">September</option>
+                <option value="Oktober">Oktober</option>
+                <option value="November">November</option>
+                <option value="Desember">Desember</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tahun Pajak</label>
+              <input type="number" id="pajak-tahun" class="input" required min="2020" max="2035">
+            </div>
+          </div>
+          <div class="grid grid-2 gap-2">
+            <div class="form-group">
+              <label>Nominal (Rp)</label>
+              <input type="text" inputmode="decimal" id="pajak-nominal" class="input" placeholder="Contoh: 1250000 atau 75000,50" required>
+            </div>
+            <div class="form-group">
+              <label>Tanggal Pembayaran</label>
+              <input type="date" id="pajak-tgl" class="input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Status Pembayaran</label>
+            <select id="pajak-status" class="input" required>
+              <option value="Lunas">Lunas</option>
+              <option value="Belum Bayar">Belum Bayar</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Keterangan / NTPN</label>
+            <input type="text" id="pajak-ket" class="input" placeholder="Nomor bukti / NTPN / catatan">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-pajak')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-pajak">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Aset -->
+  <div id="modal-aset" class="modal-backdrop sembunyi">
+    <div class="modal" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-aset">Tambah Data Aset</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-aset')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-aset" onsubmit="simpanDataAset(event)">
+        <input type="hidden" id="aset-id">
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Kode Aset <span class="badge" style="font-size: 10px; background: #EEF2FF; color: #4F46E5; padding: 2px 6px; border-radius: 4px; font-weight: 600;">Otomatis</span></label>
+              <input type="text" id="aset-kode" class="input font-bold" readonly style="background-color: #F8FAFC; cursor: not-allowed; color: #1E40AF;" placeholder="AST-YYYY-XXX">
+            </div>
+            <div class="form-group mb-1">
+              <label>Kategori Aset</label>
+              <select id="aset-kategori" class="input" required>
+                <option value="Perangkat IT & Komputer">Perangkat IT &amp; Komputer</option>
+                <option value="Peralatan & Perkakas Kerja">Peralatan &amp; Perkakas Kerja</option>
+                <option value="Kendaraan Operasional">Kendaraan Operasional</option>
+                <option value="Inventaris Kantor & Furnitur">Inventaris Kantor &amp; Furnitur</option>
+                <option value="Elektronik & Multimedia">Elektronik &amp; Multimedia</option>
+                <option value="Gedung & Properti">Gedung &amp; Properti</option>
+                <option value="Lain-lain">Lain-lain</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mb-2">
+            <label>Nama Aset / Inventaris</label>
+            <input type="text" id="aset-nama" class="input" placeholder="Contoh: Laptop Asus ROG / Server Dell / Tangga Lipat" required>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Tanggal Perolehan / Pembelian</label>
+              <input type="date" id="aset-tgl" class="input" required>
+            </div>
+            <div class="form-group mb-1">
+              <label>Harga Perolehan (Rp)</label>
+              <input type="text" inputmode="decimal" id="aset-harga" class="input" placeholder="0" required>
+            </div>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Kondisi Aset</label>
+              <select id="aset-kondisi" class="input" required>
+                <option value="Baik">Baik</option>
+                <option value="Rusak Ringan">Rusak Ringan</option>
+                <option value="Rusak Berat">Rusak Berat</option>
+                <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+              </select>
+            </div>
+            <div class="form-group mb-1">
+              <label>Status Penggunaan</label>
+              <select id="aset-status" class="input" required>
+                <option value="Aktif Digunakan">Aktif Digunakan</option>
+                <option value="Tersimpan di Gudang">Tersimpan di Gudang</option>
+                <option value="Dipinjam / Di Lapangan">Dipinjam / Di Lapangan</option>
+                <option value="Dijual / Dihibahkan">Dijual / Dihibahkan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Lokasi / Penempatan</label>
+              <input type="text" id="aset-lokasi" class="input" placeholder="Contoh: Kantor Batu / Ruang IT / Lapangan">
+            </div>
+            <div class="form-group mb-1">
+              <label>Penanggung Jawab (PIC)</label>
+              <input type="text" id="aset-pic" class="input" placeholder="Contoh: IT Support / Gusti / Bahrudin">
+            </div>
+          </div>
+
+          <div class="form-group mb-2">
+            <label>Nomor Seri / Nopol / Tanda Pengenal</label>
+            <input type="text" id="aset-sn" class="input" placeholder="Contoh: SN: 8493028472 / Nopol: N 1234 XX">
+          </div>
+
+          <div class="form-group mb-1">
+            <label>Keterangan Tambahan / Spesifikasi Singkat</label>
+            <textarea id="aset-ket" class="input" rows="2" placeholder="Catatan kelengkapan, garansi, atau spesifikasi..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-aset')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-aset">Simpan Data Aset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tambah & Edit Persediaan Barang -->
+  <div id="modal-persediaan" class="modal-backdrop sembunyi">
+    <div class="modal" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-persediaan">Tambah Data Persediaan</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-persediaan')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-persediaan" onsubmit="simpanDataPersediaan(event)">
+        <input type="hidden" id="persediaan-id">
+        <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Kode Barang <span class="badge" style="font-size: 10px; background: #EEF2FF; color: #4F46E5; padding: 2px 6px; border-radius: 4px; font-weight: 600;">Otomatis</span></label>
+              <input type="text" id="persediaan-kode" class="input font-bold" readonly style="background-color: #F8FAFC; cursor: not-allowed; color: #1E40AF;" placeholder="STK-YYYY-XXX">
+            </div>
+            <div class="form-group mb-1">
+              <label>Kategori Persediaan</label>
+              <select id="persediaan-kategori" class="input" required>
+                <option value="Material Proyek">Material Proyek</option>
+                <option value="Perangkat & Komponen IT">Perangkat &amp; Komponen IT</option>
+                <option value="Kabel & Peralatan Jaringan">Kabel &amp; Peralatan Jaringan</option>
+                <option value="Sparepart & Aksesoris">Sparepart &amp; Aksesoris</option>
+                <option value="Alat Tulis Kantor & Cetak (ATK)">Alat Tulis Kantor &amp; Cetak (ATK)</option>
+                <option value="Barang Habis Pakai">Barang Habis Pakai</option>
+                <option value="Lain-lain">Lain-lain</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mb-2">
+            <label>Nama Barang / Persediaan</label>
+            <input type="text" id="persediaan-nama" class="input" placeholder="Contoh: Kabel UTP Cat6 Belden / Semen Gresik / Switch Hub 8 Port" required>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Tanggal Masuk / Beli</label>
+              <input type="date" id="persediaan-tgl" class="input" required>
+            </div>
+            <div class="form-group mb-1">
+              <label>Status Ketersediaan</label>
+              <select id="persediaan-status" class="input" required>
+                <option value="Tersedia">Tersedia (Aman)</option>
+                <option value="Menipis">Menipis (Perlu Restok)</option>
+                <option value="Habis">Habis (Kosong)</option>
+                <option value="Rusak / Kedaluwarsa">Rusak / Kedaluwarsa</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-3 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Jumlah (Qty)</label>
+              <input type="text" inputmode="decimal" id="persediaan-jumlah" class="input" value="1" required oninput="hitungTotalNilaiPersediaan()">
+            </div>
+            <div class="form-group mb-1">
+              <label>Satuan Barang</label>
+              <input type="text" id="persediaan-satuan" class="input" placeholder="Pcs / Unit / Roll / Sak" value="Unit" required>
+            </div>
+            <div class="form-group mb-1">
+              <label>Harga Beli Satuan (Rp)</label>
+              <input type="text" inputmode="decimal" id="persediaan-harga" class="input" placeholder="0" required oninput="hitungTotalNilaiPersediaan()">
+            </div>
+          </div>
+
+          <div class="form-group mb-2 p-2 radius-sm" style="background: #F8FAFC; border: 1px dashed #CBD5E1;">
+            <div class="flex-between">
+              <span class="text-xs text-redup font-bold">TOTAL NILAI PEMBELIAN (PENGELUARAN KAS):</span>
+              <span class="text-sm font-bold text-bahaya" id="persediaan-total-tampil">Rp 0</span>
+            </div>
+            <input type="hidden" id="persediaan-total" value="0">
+            <div class="text-xs text-redup mt-1">💡 Nilai ini akan otomatis dicatat sebagai pengeluaran pada <strong>Buku Arus Kas</strong> perusahaan.</div>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-2">
+            <div class="form-group mb-1">
+              <label>Lokasi Penyimpanan / Gudang</label>
+              <input type="text" id="persediaan-lokasi" class="input" placeholder="Contoh: Gudang Utama / Rak B-02 / Lapangan">
+            </div>
+            <div class="form-group mb-1">
+              <label>Penanggung Jawab (PIC)</label>
+              <input type="text" id="persediaan-pic" class="input" placeholder="Contoh: Admin Logistik / Gudang">
+            </div>
+          </div>
+
+          <div class="form-group mb-1">
+            <label>Keterangan Tambahan / Spesifikasi</label>
+            <textarea id="persediaan-ket" class="input" rows="2" placeholder="Catatan spesifikasi, merk, toko/supplier..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-persediaan')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-persediaan">Simpan Data Persediaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pembuatan & Edit Invoice -->
+  <div id="modal-invoice" class="modal-backdrop sembunyi">
+    <div class="modal modal-lg" style="max-width: 900px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-invoice">Buat Invoice Baru</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-invoice')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-invoice" onsubmit="simpanDataInvoice(event)">
+        <input type="hidden" id="invoice-id">
+        <div class="modal-body" style="max-height: 80vh; overflow-y: auto;">
+          <!-- Informasi Utama Invoice -->
+          <div class="grid grid-3 gap-2 mb-3">
+            <div class="form-group mb-1">
+              <label>No. Invoice</label>
+              <input type="text" id="invoice-no" class="input" placeholder="Contoh: INV/2026/10/011" required>
+            </div>
+            <div class="form-group mb-1">
+              <label>No. Transaksi</label>
+              <input type="text" id="invoice-notrans" class="input" placeholder="Contoh: 011">
+            </div>
+            <div class="form-group mb-1">
+              <label>Tanggal Invoice</label>
+              <input type="date" id="invoice-tgl" class="input" required>
+            </div>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-3">
+            <div class="form-group mb-1">
+              <label>Kepada Yth. (Nama Klien / Pelanggan)</label>
+              <input type="text" id="invoice-kepada" class="input" placeholder="Contoh: Bank Jatim Malang" required>
+            </div>
+            <div class="form-group mb-1">
+              <label>Pilih Data Proyek (Opsional)</label>
+              <select id="invoice-proyek-pilih" class="input" onchange="autoIsiProyekInvoice(this.value)">
+                <option value="">-- Tidak Terhubung / Manual --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Deskripsi / Judul Pekerjaan</label>
+            <input type="text" id="invoice-pekerjaan" class="input" placeholder="Contoh: Pemasangan Counter Rate (BJTM KF Unidha)" required>
+          </div>
+
+          <!-- Tabel Rincian Barang / Jasa -->
+          <div class="mb-3">
+            <div class="flex-between mb-2">
+              <label class="font-bold text-sm">Daftar Barang / Jasa:</label>
+              <button type="button" class="btn btn-outline btn-sm" onclick="tambahBarisItemInvoice()">+ Tambah Baris Barang</button>
+            </div>
+            <div class="table-responsive" style="border: 1px solid var(--border); border-radius: 8px;">
+              <table class="tabel w-100" id="tabel-input-items-invoice" style="margin: 0;">
+                <thead style="background: #F1F5F9;">
+                  <tr>
+                    <th style="width: 40px; text-align: center;">No</th>
+                    <th>Deskripsi Barang / Jasa</th>
+                    <th style="width: 90px; text-align: center;">Qty</th>
+                    <th style="width: 160px; text-align: right;">Harga Satuan (Rp)</th>
+                    <th style="width: 170px; text-align: right;">Total (Rp)</th>
+                    <th style="width: 50px; text-align: center;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-input-items-invoice">
+                  <!-- Diisi dinamis oleh JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Bagian Kalkulasi Ringkasan Tagihan -->
+          <div class="grid grid-2 gap-4 mb-3" style="background: #F8FAFC; padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+            <div>
+              <div class="form-group mb-2">
+                <label class="text-xs">Metode Pembayaran</label>
+                <input type="text" id="invoice-bank" class="input text-sm" value="Transfer Bank Jatim - A/N CV Bhaskara Solusindo Utama">
+              </div>
+              <div class="grid grid-2 gap-2">
+                <div class="form-group mb-2">
+                  <label class="text-xs">No. Rekening</label>
+                  <input type="text" id="invoice-norek" class="input text-sm" value="004-110-3361">
+                </div>
+                <div class="form-group mb-2">
+                  <label class="text-xs">Penandatangan</label>
+                  <input type="text" id="invoice-ttd" class="input text-sm" value="Gusti Muhammad Bahrudin">
+                </div>
+              </div>
+              <div class="form-group mb-0">
+                <label class="text-xs">Status Pembayaran Invoice</label>
+                <select id="invoice-status" class="input text-sm">
+                  <option value="Draft">Draft</option>
+                  <option value="Terkirim">Terkirim</option>
+                  <option value="Lunas">Lunas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex-center" style="flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px;">
+              <div class="flex-between text-sm">
+                <span class="text-redup font-bold">SUBTOTAL</span>
+                <span class="font-bold" id="invoice-subtotal-text">Rp 0</span>
+              </div>
+              <div class="flex-between text-sm" style="align-items: center;">
+                <div class="flex-center gap-1">
+                  <span class="text-redup font-bold">PPN</span>
+                  <input type="text" inputmode="decimal" id="invoice-ppn-persen" class="input text-center text-sm" style="width: 70px; padding: 2px 4px;" value="0" oninput="hitungTotalInvoice()">
+                  <span class="text-redup">%</span>
+                </div>
+                <span class="font-bold" id="invoice-ppn-nominal-text">Rp 0</span>
+              </div>
+              <div class="flex-between font-bold text-lg pt-2" style="border-top: 2px solid #CBD5E1; color: var(--primary);">
+                <span>TOTAL TAGIHAN</span>
+                <span id="invoice-total-text">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer flex-between">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-invoice')">Batal</button>
+          <div class="flex-center gap-2">
+            <button type="button" class="btn btn-outline" onclick="simpanDanCetakInvoice(event)">
+              <svg style="width: 14px; height: 14px;"><use href="#icon-receipt"></use></svg> Simpan &amp; Pratinjau Cetak
+            </button>
+            <button type="submit" class="btn btn-utama" id="btn-simpan-invoice">Simpan Invoice</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau & Cetak Invoice (Sesuai Gambar Referensi) -->
+  <div id="modal-print-invoice" class="modal-backdrop sembunyi">
+    <div class="modal modal-lg" style="max-width: 860px; background: #525659; padding: 16px;">
+      <!-- Action Bar Di Luar Kertas -->
+      <div class="flex-between mb-3 text-putih non-print" style="color: white;">
+        <div class="flex-center gap-2">
+          <svg style="width: 20px; height: 20px; stroke: white;"><use href="#icon-receipt"></use></svg>
+          <span class="font-bold">Pratinjau Dokumen Invoice</span>
+        </div>
+        <div class="flex-center gap-2">
+          <button type="button" class="btn btn-utama btn-sm" onclick="cetakDokumenInvoice()" style="background: #2563EB; color: white;">
+            🖨️ Cetak / Simpan PDF
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="tutupModal('modal-print-invoice')" style="background: white; color: #1E293B;">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Lembar Kertas Invoice (A4 Standard) -->
+      <div id="area-print-invoice" class="kertas-invoice-a4">
+        <!-- Judul Invoice Tengah -->
+        <h1 class="invoice-header-title">INVOICE</h1>
+
+        <!-- Header Atas (Kiri: Info Perusahaan, Kanan: Info Metadata Transaksi) -->
+        <div class="invoice-meta-grid">
+          <div class="invoice-company-box">
+            <div class="company-name" id="print-company-name">CV Bhaskara Solusindo Utama (Non-PKP)</div>
+            <div class="company-info" id="print-company-addr">Jl. Ikhwan Hadi No. 37, Kota Batu</div>
+            <div class="company-info">No. Telepon: <span id="print-company-telp">0823-7560-9849</span></div>
+            <div class="company-info">NPWP <span id="print-company-npwp">1000 0000 1125 6070</span></div>
+          </div>
+
+          <div class="invoice-trans-table-wrap">
+            <table class="invoice-table-meta">
+              <tr>
+                <td class="meta-label">No. Trans</td>
+                <td class="meta-val meta-highlight" id="print-notrans">011</td>
+              </tr>
+              <tr>
+                <td class="meta-label">Kepada Yth.</td>
+                <td class="meta-val font-bold" id="print-kepada">Bank Jatim Malang</td>
+              </tr>
+              <tr>
+                <td class="meta-label">No. Invoice</td>
+                <td class="meta-val" id="print-noinv">INV/2026/10/011</td>
+              </tr>
+              <tr>
+                <td class="meta-label">Tanggal</td>
+                <td class="meta-val" id="print-tgl">10/12/2026</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <!-- Judul Subjek / Proyek -->
+        <div class="invoice-subject-title" id="print-pekerjaan">
+          Pemasangan Counter Rate (BJTM KF Unidha)
+        </div>
+
+        <!-- Tabel Rincian Barang / Jasa Sesuai Template -->
+        <table class="invoice-items-table">
+          <thead>
+            <tr>
+              <th style="width: 45px; text-align: center;">No</th>
+              <th>Deskripsi Barang / Jasa</th>
+              <th style="width: 70px; text-align: center;">Qty</th>
+              <th style="width: 140px; text-align: right;">Harga Satuan</th>
+              <th style="width: 150px; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="print-tbody-items">
+            <!-- Diisi oleh JS -->
+          </tbody>
+        </table>
+
+        <!-- Ringkasan Subtotal, PPN, dan Total Tagihan -->
+        <div class="invoice-summary-wrap">
+          <table class="invoice-summary-table">
+            <tr>
+              <td class="summary-label">SUBTOTAL</td>
+              <td class="summary-val font-bold" id="print-subtotal">Rp 7,400,000</td>
+            </tr>
+            <tr>
+              <td class="summary-label" id="print-ppn-label">PPN (0%)</td>
+              <td class="summary-val" id="print-ppn">Rp 0</td>
+            </tr>
+            <tr class="total-row">
+              <td class="summary-label font-bold text-navy">TOTAL TAGIHAN</td>
+              <td class="summary-val font-bold text-navy double-underline" id="print-total">Rp 7,400,000</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Footer: Pembayaran & Tanda Tangan -->
+        <div class="invoice-footer-grid">
+          <div class="invoice-payment-box">
+            <div class="payment-title">Metode Pembayaran:</div>
+            <div id="print-bank-text">Transfer Bank Jatim - A/N CV Bhaskara Solusindo Utama</div>
+            <div>No. Rekening: <span id="print-norek-text">004-110-3361</span></div>
+          </div>
+
+          <div class="invoice-signature-box">
+            <div class="sig-title">Hormat Kami,</div>
+            <div class="sig-space"></div>
+            <div class="sig-name" id="print-ttd-text">(Gusti Muhammad Bahrudin)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Control User -->
+  <div id="modal-user" class="modal-backdrop sembunyi">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="judul-modal-user">Tambah Pengguna Baru</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-user')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-user" onsubmit="simpanDataUser(event)" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+        <div class="modal-body" style="max-height: calc(88vh - 140px); overflow-y: auto;">
+          <input type="hidden" id="user-modal-id">
+          <input type="hidden" id="user-modal-pasif-id">
+          <input type="hidden" id="user-modal-aktif-id">
+
+          <div class="form-group mb-3">
+            <label class="font-bold text-sm">Username <span class="text-bahaya">*</span></label>
+            <input type="text" id="user-modal-username" class="input" placeholder="Contoh: ahmad.fauzi" required autocomplete="off">
+            <small class="text-redup text-xs">Gunakan huruf kecil atau angka untuk login ke sistem.</small>
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-bold text-sm">Nama Lengkap / Nama Sekutu <span class="text-bahaya">*</span></label>
+            <input type="text" id="user-modal-nama" class="input" placeholder="Contoh: Ahmad Fauzi, S.T." required>
+            <small class="text-redup text-xs">Nama akan disinkronkan ke Master Sekutu Pasif &amp; Sekutu Aktif, serta laporan dividen.</small>
+          </div>
+
+          <div class="grid grid-2 gap-2 mb-3">
+            <div class="form-group">
+              <label class="font-bold text-sm">Role Hak Akses <span class="text-bahaya">*</span></label>
+              <select id="user-modal-role" class="input" required>
+                <option value="Admin Utama">User Admin (Akses Penuh CRUD)</option>
+                <option value="User Biasa" selected>User Biasa (Hanya Lihat / Read-Only)</option>
+              </select>
+              <small class="text-redup text-xs">Hanya User Admin yang dapat menambah/mengedit/menghapus data.</small>
+            </div>
+
+            <div class="form-group">
+              <label class="font-bold text-sm">Status Akun</label>
+              <select id="user-modal-status" class="input" required>
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Kemitraan Sekutu (Checkboxes + Persentase Internal) -->
+          <div class="p-3 mb-3 radius-md" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+            <label class="font-bold text-sm text-utama block mb-2">Jenis Kemitraan Sekutu (Dapat Memiliki Pasif, Aktif, Keduanya, atau Bukan Sekutu):</label>
+            
+            <!-- Opsi 1: Sekutu Pasif (Pool 30%) -->
+            <div class="mb-3 p-3 bg-putih radius-md border">
+              <label class="flex-center gap-2 cursor-pointer" style="justify-content: flex-start;">
+                <input type="checkbox" id="user-check-pasif" onchange="toggleSekutuInput()">
+                <span class="font-bold text-sm" style="color: #0284C7;">👥 Terdaftar sebagai Sekutu Pasif (Pool 30%)</span>
+              </label>
+              <div id="wrapper-persen-pasif" class="mt-2 pl-4 sembunyi">
+                <label class="text-xs font-bold text-redup">Persentase Bagi Hasil Internal Pasif (%):</label>
+                <input type="text" inputmode="decimal" id="user-persen-pasif" class="input mt-1" placeholder="Contoh: 50 atau 33,33">
+                <small class="text-redup text-xs">Porsi dari total 30% Sekutu Pasif (otomatis tersinkron ke Master Data Sekutu Pasif).</small>
+              </div>
+            </div>
+
+            <!-- Opsi 2: Sekutu Aktif (Pool 50%) -->
+            <div class="p-3 bg-putih radius-md border">
+              <label class="flex-center gap-2 cursor-pointer" style="justify-content: flex-start;">
+                <input type="checkbox" id="user-check-aktif" onchange="toggleSekutuInput()">
+                <span class="font-bold text-sm" style="color: #7C3AED;">💼 Terdaftar sebagai Sekutu Aktif (Pool 50%)</span>
+              </label>
+              <div id="wrapper-persen-aktif" class="mt-2 pl-4 sembunyi">
+                <label class="text-xs font-bold text-redup">Persentase Bagi Hasil Internal Aktif (%):</label>
+                <input type="text" inputmode="decimal" id="user-persen-aktif" class="input mt-1" placeholder="Contoh: 50 atau 33,33">
+                <small class="text-redup text-xs">Porsi dari total 50% Sekutu Aktif (otomatis tersinkron ke Master Data Sekutu Aktif).</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-bold text-sm" id="label-user-password">Password Akun</label>
+            <div class="input-password-wrap mt-1">
+              <input type="password" id="user-modal-password" class="input" placeholder="Masukkan password (min. 4 karakter)" autocomplete="new-password">
+              <button type="button" class="btn-toggle-password" onclick="toggleLihatPassword('user-modal-password', this)" title="Lihat password" aria-label="Lihat password">
+                <svg><use href="#icon-eye"></use></svg>
+              </button>
+            </div>
+            <small class="text-redup text-xs mt-1" style="display: block;" id="helper-user-password">Default: <strong>password123</strong> jika dikosongkan pada user baru.</small>
+          </div>
+
+          <div class="kartu p-2" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
+            <div class="text-xs text-utama">
+              <strong>💡 Sinkronisasi 1 User &amp; 2 Jenis Sekutu:</strong> 1 pengguna dapat memiliki 2 jenis sekutu sekaligus (Pasif &amp; Aktif). Di menu Dividen, pengguna ini tercatat sebagai <strong>1 penerima (1 baris)</strong> dengan akumulasi laba bersih dari kedua porsi kemitraannya.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-user')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-user">Simpan Pengguna</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<!-- ===== AKHIR BLOK: FORM_MODAL ===== -->

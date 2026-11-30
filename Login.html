@@ -1,0 +1,53 @@
+<!-- Login.html -->
+<!-- ===== BLOK: LOGIN ===== -->
+  <div id="halaman-login" class="sembunyi">
+    <div class="login-container">
+      <div class="login-box">
+        <div class="login-left">
+          <div class="login-brand" style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Logo_Bhaskara_Solusindo_Utama_Fix.jpg/250px-Logo_Bhaskara_Solusindo_Utama_Fix.jpg" alt="Logo Bhaskara" style="width: 48px; height: 48px; object-fit: cover; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+            <span class="badge badge-light">PORTAL INTERNAL</span>
+          </div>
+          <div class="login-left-content">
+            <h1 class="login-title">Sistem Manajemen CV</h1>
+            <p class="login-desc">Platform terpadu tata kelola kemitraan, keuangan, dan proyek operasional berintegritas tinggi.</p>
+            <ul class="login-benefits">
+              <li>Pemantauan Arus Kas &amp; Bagi Hasil Transparan</li>
+              <li>Pengelolaan Administrasi Proyek Terpadu</li>
+              <li>Pencatatan Pajak &amp; Kepatuhan Legalitas Akurat</li>
+            </ul>
+          </div>
+          <div class="login-left-footer text-xs" style="color: rgba(255,255,255,0.65); padding-top: 16px;">
+            © 2024 CV Bhaskara Solusindo Utama. Akses Terenkripsi &amp; Terlindungi.
+          </div>
+        </div>
+        <div class="login-right">
+          <div class="login-form-inner">
+            <h2 class="judul-halaman" style="font-size: 26px; font-weight: 700; color: #0F172A; margin-bottom: 6px;">Masuk ke Sistem</h2>
+            <p class="text-redup mb-6" style="font-size: 14px;">Silakan masukkan kredensial akun Anda.</p>
+            
+            <form id="form-login" onsubmit="prosesLogin(event)">
+              <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="login-username" class="input" placeholder="Masukkan username" required autocomplete="username">
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <div class="input-password-wrap">
+                  <input type="password" id="login-password" class="input" placeholder="••••••••" required autocomplete="current-password">
+                  <button type="button" class="btn-toggle-password" onclick="toggleLihatPassword('login-password', this)" title="Lihat password" aria-label="Lihat password">
+                    <svg><use href="#icon-eye"></use></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-utama w-100" id="btn-login" onclick="prosesLogin(event)" style="padding: 12px; font-size: 15px; font-weight: 700; border-radius: 10px; margin-top: 6px;">Masuk &rarr;</button>
+              <button type="button" class="btn btn-teks w-100 mt-4 text-sm" onclick="tampilHalaman('halaman-landing')" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600;">
+                <span>&larr;</span> Kembali ke Profil Perusahaan
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ===== AKHIR BLOK: LOGIN ===== -->

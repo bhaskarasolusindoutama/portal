@@ -447,7 +447,7 @@ function hapusDividen(token, id) {
         const matchKas = targetD.Keterangan.match(/\[KAS:([^\]]+)\]/);
         if (matchKas) hapusData_('ArusKas', matchKas[1]);
       }
-    } catch(e){}
+    } catch(e) { console.error(e); }
     const res = hapusData_('PembagianKeuntungan', id); 
     bersihkanCacheSheet_('PembagianKeuntungan');
     bersihkanCacheSheet_('ArusKas');
@@ -748,7 +748,7 @@ function simpanPenarikanDividen(token, data) {
               Keterangan: ketKas
             });
             payload.IDArusKas = existP.IDArusKas;
-          } catch(eKas){}
+          } catch(eKas) { console.error(eKas); }
         } else {
           try {
             const kasRes = tambahData_('ArusKas', {
@@ -763,12 +763,12 @@ function simpanPenarikanDividen(token, data) {
               Keterangan: ketKas
             });
             if (kasRes && kasRes.ID) payload.IDArusKas = kasRes.ID;
-          } catch(eKas){}
+          } catch(eKas) { console.error(eKas); }
         }
       } else {
         // Status bukan Dicairkan (misal Menunggu Persetujuan atau Ditolak)
         if (existP && existP.IDArusKas) {
-          try { hapusData_('ArusKas', existP.IDArusKas); } catch(e){}
+          try { hapusData_('ArusKas', existP.IDArusKas); } catch(e) { console.error(e); }
         }
         payload.IDArusKas = '';
       }
@@ -796,7 +796,7 @@ function simpanPenarikanDividen(token, data) {
           if (kasRes && kasRes.ID) {
             ubahData_('PenarikanDividen', res.ID, { IDArusKas: kasRes.ID });
           }
-        } catch(eKas){}
+        } catch(eKas) { console.error(eKas); }
       } else {
         // Menunggu Persetujuan (Diajukan User) -> TIDAK MASUK KE ARUS KAS
         payload.IDArusKas = '';
@@ -878,7 +878,7 @@ function tolakPenarikanDividen(token, idPenarikan, alasan) {
 
     // Jika sebelumnya sudah ada ArusKas, hapus arus kasnya
     if (targetP.IDArusKas) {
-      try { hapusData_('ArusKas', targetP.IDArusKas); } catch(e){}
+      try { hapusData_('ArusKas', targetP.IDArusKas); } catch(e) { console.error(e); }
     }
 
     const ketLama = targetP.Keterangan || '';
@@ -914,7 +914,7 @@ function hapusPenarikanDividen(token, id) {
         const matchKas = kasList.find(k => (k.Keterangan || '').includes(`[PENARIKAN_DIVIDEN:${id}]`));
         if (matchKas) hapusData_('ArusKas', matchKas.ID);
       }
-    } catch(e){}
+    } catch(e) { console.error(e); }
 
     const res = hapusData_('PenarikanDividen', id);
     try {
@@ -924,7 +924,7 @@ function hapusPenarikanDividen(token, id) {
         delete _memCacheSheet['PembagianKeuntungan'];
       }
       sinkronisasiDividenProyekLunas_();
-    } catch(e){}
+    } catch(e) { console.error(e); }
 
     bersihkanCacheSheet_('PenarikanDividen');
     bersihkanCacheSheet_('ArusKas');
@@ -1198,10 +1198,10 @@ function updateProfilSaya(token, data) {
       exp: Date.now() + (30 * 24 * 60 * 60 * 1000)
     };
     const tokenBaru = buatSignedToken_(sessionData);
-    try { CacheService.getScriptCache().put(tokenBaru, JSON.stringify(sessionData), 21600); } catch(e){}
+    try { CacheService.getScriptCache().put(tokenBaru, JSON.stringify(sessionData), 21600); } catch(e) { console.error(e); }
 
-    try { sinkronisasiPenggunaSekutu_(); } catch(e){}
-    try { sinkronisasiDividenProyekLunas_(); } catch(e){}
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
 
     return {
       token: tokenBaru,

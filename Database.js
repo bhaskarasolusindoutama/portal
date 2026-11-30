@@ -91,12 +91,12 @@ function sinkronDatabase(token) {
   return respon(() => {
     const user = cekSesi(token);
     wajibAdmin(user.role);
-    try { rekonsiliasiSinkronBelanjaDanArusKas_(); } catch(e){}
-    try { sinkronPajakProyekLunas_(); } catch(e){}
-    try { sinkronInvoiceProyekSelesai_(); } catch(e){}
-    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e){}
-    try { sinkronisasiDividenProyekLunas_(); } catch(e){}
-    try { sinkronisasiPenggunaSekutu_(); } catch(e){}
+    try { rekonsiliasiSinkronBelanjaDanArusKas_(); } catch(e) { console.error(e); }
+    try { sinkronPajakProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronInvoiceProyekSelesai_(); } catch(e) { console.error(e); }
+    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
     return bangunUlangDatabase_();
   });
 }
@@ -272,7 +272,7 @@ function bersihkanCacheSheet_(sheetName) {
       cache.removeAll(keys);
       _memCacheSheet = {};
     }
-  } catch(e) {}
+  } catch(e) { console.error(e); }
 }
 
 // Membaca data secara real-time dari Google Sheets dengan 2-Level Cache (Memory + ScriptCache)
@@ -294,7 +294,7 @@ function bacaSheet_(sheetName, forceRefresh) {
           return parsed;
         }
       }
-    } catch(eCache) {}
+    } catch(eCache) { console.error(eCache); }
   }
 
   const ss = getSS_();
@@ -347,7 +347,7 @@ function bacaSheet_(sheetName, forceRefresh) {
       cache.put('sheet_' + sheetName, jsonStr, 300);
       cache.put(sheetName, jsonStr, 300);
     }
-  } catch(ePut) {}
+  } catch(ePut) { console.error(ePut); }
 
   return result;
 }

@@ -160,7 +160,7 @@ function hapusArusKas(token, id) {
         if (targetInv && targetInv.Status === 'Lunas') {
           ubahData_('DataInvoice', targetInv.ID, { Status: 'Terkirim' });
         }
-      } catch (eInv) { }
+      } catch(eInv) { console.error(eInv); }
     }
     const matchBelanja = targetKas && targetKas.Keterangan ? targetKas.Keterangan.match(/\[BELANJA:([^\]]+)\]/) : null;
     const idBelanjaTerkait = matchBelanja ? matchBelanja[1] : null;
@@ -173,7 +173,7 @@ function hapusArusKas(token, id) {
           hapusData_('DataAset', a.ID);
         }
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     // 1.5. Bersihkan persediaan otomatis terkait
     try {
@@ -183,7 +183,7 @@ function hapusArusKas(token, id) {
           hapusData_('DataPersediaan', p.ID);
         }
       });
-    } catch (ePersediaan) { }
+    } catch(ePersediaan) { console.error(ePersediaan); }
 
     // 2. Bersihkan catatan pajak otomatis terkait
     try {
@@ -201,7 +201,7 @@ function hapusArusKas(token, id) {
           }
         }
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     // 3. Bersihkan belanja proyek otomatis terkait (baik via tag [KAS:ID] maupun [BELANJA:ID])
     try {
@@ -211,7 +211,7 @@ function hapusArusKas(token, id) {
           hapusData_('DataBelanjaProyek', b.ID);
         }
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     // 4. Bersihkan modal / dividen otomatis terkait
     try {
@@ -223,7 +223,7 @@ function hapusArusKas(token, id) {
       (divList || []).forEach(d => {
         if ((d.Keterangan || '').includes(tagKas)) hapusData_('PembagianKeuntungan', d.ID);
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     // 5. Penanganan khusus jika kas yang dihapus terkait Proyek / Invoice (Pelunasan / Pendapatan Proyek)
     try {
@@ -297,11 +297,11 @@ function hapusArusKas(token, id) {
     }
 
     const res = hapusData_('ArusKas', id);
-    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch (e) { }
-    try { sinkronPajakProyekLunas_(); } catch (e) { }
-    try { sinkronInvoiceProyekSelesai_(); } catch (e) { }
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
-    try { sinkronisasiPenggunaSekutu_(); } catch (e) { }
+    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e) { console.error(e); }
+    try { sinkronPajakProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronInvoiceProyekSelesai_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
     bersihkanCacheSheet_('ArusKas');
     bersihkanCacheSheet_('DataAset');
     bersihkanCacheSheet_('DataPersediaan');
@@ -660,7 +660,7 @@ function prosesSinkronisasiOtomatisArusKas_(kas, dataAsli) {
           hapusData_('DataBelanjaProyek', b.ID);
         }
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
   }
 
   // 5. OTOMATIS KE MODAL & DIVIDEN
@@ -684,7 +684,7 @@ function prosesSinkronisasiOtomatisArusKas_(kas, dataAsli) {
       } else {
         tambahData_('PencatatanModal', payloadModal);
       }
-    } catch (e) { }
+    } catch(e) { console.error(e); }
   } else if (jenisKas.includes('Pengeluaran') && (/penarikan modal|prive/i.test(gabungTeks))) {
     try {
       const modalList = bacaSheet_('PencatatanModal');
@@ -697,7 +697,7 @@ function prosesSinkronisasiOtomatisArusKas_(kas, dataAsli) {
           Keterangan: `Penarikan modal via Arus Kas ${tagKas}`
         });
       }
-    } catch (e) { }
+    } catch(e) { console.error(e); }
   } else if (jenisKas.includes('Pengeluaran') && (katKas === 'Modal & Dividen' || /dividen|bagi hasil/i.test(gabungTeks))) {
     // Abaikan jika pengeluaran adalah transaksi penarikan dividen (agar tidak tercatat sebagai hak dividen baru)
     if (gabungTeks.includes('penarikan_dividen') || gabungTeks.includes('penarikan dividen')) {
@@ -713,7 +713,7 @@ function prosesSinkronisasiOtomatisArusKas_(kas, dataAsli) {
           Keterangan: `Bagi hasil via Arus Kas: ${ketKas || itemKas} ${tagKas}`
         });
       }
-    } catch (e) { }
+    } catch(e) { console.error(e); }
   }
 }
 // ===== AKHIR BLOK: M4_ARUS_KAS =====
@@ -795,7 +795,7 @@ function hapusModal(token, id) {
       semuaKas.forEach(k => {
         if ((k.Keterangan || '').includes(tagModal)) hapusData_('ArusKas', k.ID);
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
     return hapusData_('PencatatanModal', id);
   });
 }
@@ -964,7 +964,7 @@ function hapusPajak(token, id) {
         const matchKas = targetP.Keterangan.match(/\[KAS:([^\]]+)\]/);
         if (matchKas) hapusData_('ArusKas', matchKas[1]);
       }
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     const res = hapusData_('DataPajak', id);
     bersihkanCacheSheet_('DataPajak');
@@ -1050,7 +1050,7 @@ function sinkronInvoiceProyekSelesai_() {
             let items = [];
             try {
               items = typeof existingInv.ItemsJSON === 'string' ? JSON.parse(existingInv.ItemsJSON) : (existingInv.ItemsJSON || []);
-            } catch (e) { }
+            } catch(e) { console.error(e); }
 
             if (items.length <= 1 && Number(existingInv.TotalTagihan) !== nilaiKontrak) {
               const updatedItems = [
@@ -1183,7 +1183,7 @@ function sinkronSemuaInvoiceLunasKeArusKas_() {
       }
     });
 
-    try { sinkronPajakProyekLunas_(); } catch (e) { }
+    try { sinkronPajakProyekLunas_(); } catch(e) { console.error(e); }
   } catch (errSinkronInv) {
     console.error('Gagal sinkron invoice lunas ke arus kas:', errSinkronInv);
   }
@@ -1234,11 +1234,11 @@ function simpanInvoice(token, data) {
     };
 
     const res = data.ID ? ubahData_('DataInvoice', data.ID, payload) : tambahData_('DataInvoice', payload);
-    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch (e) { }
+    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e) { console.error(e); }
     let items = [];
     try {
       items = typeof res.ItemsJSON === 'string' ? JSON.parse(res.ItemsJSON) : (res.ItemsJSON || []);
-    } catch (e) { }
+    } catch(e) { console.error(e); }
     return Object.assign({}, res, { items });
   });
 }
@@ -1266,7 +1266,7 @@ function hapusInvoice(token, id) {
           hapusData_('ArusKas', kas.ID);
         }
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     // 2. Hapus data invoice utama
     const res = hapusData_('DataInvoice', id);
@@ -1281,12 +1281,12 @@ function hapusInvoice(token, id) {
         if (!adaInvLunas && !adaKasMasuk) {
           ubahData_('DataProyek', idProyekTerkait, { Status: 'Selesai' });
         }
-      } catch (eP) { }
+      } catch(eP) { console.error(eP); }
     }
 
     // 4. Lakukan perhitungan ulang sinkronisasi pajak & kas
-    try { sinkronPajakProyekLunas_(); } catch (e) { }
-    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch (e) { }
+    try { sinkronPajakProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e) { console.error(e); }
 
     return res;
   });

@@ -4,7 +4,7 @@ function getJwtSecret_() {
   let sec = PropertiesService.getScriptProperties().getProperty('JWT_SECRET');
   if (!sec) {
     sec = 'CV_BHASKARA_' + Utilities.getUuid() + '_' + Utilities.getUuid();
-    try { PropertiesService.getScriptProperties().setProperty('JWT_SECRET', sec); } catch(e){}
+    try { PropertiesService.getScriptProperties().setProperty('JWT_SECRET', sec); } catch(e) { console.error(e); }
   }
   return sec;
 }
@@ -87,7 +87,7 @@ function login(username, password) {
       throw new Error("Terlalu banyak percobaan login yang gagal. Akun dikunci sementara selama 15 menit demi keamanan.");
     }
 
-    try { sinkronisasiPenggunaSekutu_(); } catch(e){}
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
     const data = bacaSheet_('Pengguna');
     const hashModern = hashPassword_(password);
     const hashLegacy = legacyHashPassword_(password);
@@ -145,7 +145,7 @@ function login(username, password) {
       exp: Date.now() + (24 * 60 * 60 * 1000) // Sesi aman 24 jam
     };
     const token = buatSignedToken_(sessionData);
-    try { CacheService.getScriptCache().put(token, JSON.stringify(sessionData), 21600); } catch(e){}
+    try { CacheService.getScriptCache().put(token, JSON.stringify(sessionData), 21600); } catch(e) { console.error(e); }
     return { token: token, role: userMatched.Role, nama: userMatched.NamaLengkap };
   });
 }

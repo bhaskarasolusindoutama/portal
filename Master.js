@@ -209,8 +209,8 @@ function simpanSekutuPasif(token, data) {
     if (!data.NamaSekutu) throw new Error("Nama sekutu pasif wajib diisi");
     data.PersentaseBagiHasil = parseNominal_(data.PersentaseBagiHasil);
     const res = data.ID ? ubahData_('DataSekutuPasif', data.ID, data) : tambahData_('DataSekutuPasif', data);
-    try { sinkronisasiPenggunaSekutu_(); } catch (e) { }
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
     return res;
   });
 }
@@ -234,10 +234,10 @@ function hapusSekutuPasif(token, id) {
       (userList || []).forEach(u => {
         if (u.IDSekutu === id) hapusData_('Pengguna', u.ID);
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     const res = hapusData_('DataSekutuPasif', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
     return res;
   });
 }
@@ -256,8 +256,8 @@ function simpanSekutuAktif(token, data) {
     if (!data.NamaSekutu) throw new Error("Nama sekutu aktif wajib diisi");
     data.PersentaseBagiHasil = parseNominal_(data.PersentaseBagiHasil);
     const res = data.ID ? ubahData_('DataSekutuAktif', data.ID, data) : tambahData_('DataSekutuAktif', data);
-    try { sinkronisasiPenggunaSekutu_(); } catch (e) { }
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
     return res;
   });
 }
@@ -281,10 +281,10 @@ function hapusSekutuAktif(token, id) {
       (userList || []).forEach(u => {
         if (u.IDSekutu === id) hapusData_('Pengguna', u.ID);
       });
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     const res = hapusData_('DataSekutuAktif', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
     return res;
   });
 }
@@ -397,7 +397,7 @@ function hapusAset(token, id) {
           hapusData_('ArusKas', matchKas[1]);
         }
       }
-    } catch (e) { }
+    } catch(e) { console.error(e); }
 
     return hapusData_('DataAset', id);
   });
@@ -410,7 +410,7 @@ function hapusAset(token, id) {
 function getPersediaan(token) {
   return respon(() => {
     const user = cekSesi(token);
-    try { dapatkanAtauBuatSheet_('DataPersediaan'); } catch (e) { }
+    try { dapatkanAtauBuatSheet_('DataPersediaan'); } catch(e) { console.error(e); }
     return urutkanTerbaru_(bacaSheet_('DataPersediaan'), 'TanggalMasuk');
   });
 }
@@ -648,7 +648,7 @@ function sinkronisasiPenggunaSekutu_() {
 
     // Hapus akun duplikat jika ada
     usersToDelete.forEach(idDel => {
-      try { hapusData_('Pengguna', idDel); } catch (e) { }
+      try { hapusData_('Pengguna', idDel); } catch(e) { console.error(e); }
     });
 
     // Update data user utama yang sudah distandarisasi
@@ -843,7 +843,7 @@ function simpanPengguna(token, data) {
       payloadUser.IDSekutuPasif = idSp;
     } else {
       if (data.IDSekutuPasif) {
-        try { hapusData_('DataSekutuPasif', data.IDSekutuPasif); } catch (e) { }
+        try { hapusData_('DataSekutuPasif', data.IDSekutuPasif); } catch(e) { console.error(e); }
       }
       payloadUser.IDSekutuPasif = '';
     }
@@ -885,7 +885,7 @@ function simpanPengguna(token, data) {
       payloadUser.IDSekutuAktif = idSa;
     } else {
       if (data.IDSekutuAktif) {
-        try { hapusData_('DataSekutuAktif', data.IDSekutuAktif); } catch (e) { }
+        try { hapusData_('DataSekutuAktif', data.IDSekutuAktif); } catch(e) { console.error(e); }
       }
       payloadUser.IDSekutuAktif = '';
     }
@@ -895,7 +895,7 @@ function simpanPengguna(token, data) {
     const res = data.ID ? ubahData_('Pengguna', data.ID, payloadUser) : tambahData_('Pengguna', payloadUser);
 
     // Hitung ulang dividen proyek lunas
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
 
     return res;
   });
@@ -921,7 +921,7 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuPasif', idSp);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idSp) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idSp) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch (e) { }
+      } catch(e) { console.error(e); }
     }
 
     // Jika pengguna terikat dengan Sekutu Aktif, hapus sekutu aktif & datanya
@@ -931,7 +931,7 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuAktif', idSa);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idSa) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idSa) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch (e) { }
+      } catch(e) { console.error(e); }
     }
 
     // Jika legacy IDSekutu
@@ -942,11 +942,11 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuAktif', idS);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idS) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idS) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch (e) { }
+      } catch(e) { console.error(e); }
     }
 
     const res = hapusData_('Pengguna', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
 
     return res;
   });

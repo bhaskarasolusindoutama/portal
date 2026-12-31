@@ -136,58 +136,97 @@ function terapkanDataDashboard_(res) {
     aturRoleTampilan();
     
     // Kartu Metrik Operasional Utama
-    if (document.getElementById('dash-tot-masuk-card')) {
-        document.getElementById('dash-tot-masuk-card').textContent = formatRp(res.ringkasan.totalKasMasuk);
-    }
-    document.getElementById('dash-kas').textContent = formatRp(res.ringkasan.saldoKas);
-    document.getElementById('dash-tot-keluar').textContent = formatRp(res.ringkasan.totalKasKeluar);
-    
-    const labaBersihVal = res.ringkasan.labaBersihSetelahPajak !== undefined 
-        ? res.ringkasan.labaBersihSetelahPajak 
-        : ((res.ringkasan.totalLabaProyek || 0) - (res.ringkasan.totalPajak || 0));
-    document.getElementById('dash-modal').textContent = formatRp(labaBersihVal);
-    document.getElementById('dash-proyek').textContent = res.ringkasan.proyekBerjalan + ' Proyek Aktif';
+    const r = res.ringkasan || {};
+    const setTeksDash = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
 
-    // Indikator Sub-stat Laba Bersih
+    setTeksDash('dash-tot-masuk-card', formatRp(r.totalKasMasuk || 0));
+    setTeksDash('dash-tot-masuk', formatRp(r.totalPemasukanNonModal !== undefined ? r.totalPemasukanNonModal : (r.totalKasMasuk || 0)));
+
+    setTeksDash('dash-tot-keluar', formatRp(r.totalKasKeluar || 0));
+    setTeksDash('dash-tot-keluar-sub', formatRp(r.totalBebanOperasional || 0));
+
+    setTeksDash('dash-kas', formatRp(r.saldoKas || 0));
+    const elSaldoStrip = document.getElementById('dash-saldo-strip');
+    if (elSaldoStrip) {
+        const kasBebasVal = r.kasBebas !== undefined ? Number(r.kasBebas) : (Number(r.saldoKas) || 0);
+        elSaldoStrip.textContent = formatRp(kasBebasVal);
+        elSaldoStrip.style.color = kasBebasVal >= 0 ? '#FFFFFF' : '#FEE2E2';
+    }
+
+    const labaBersihVal = r.labaBersihSetelahPajak !== undefined
+        ? r.labaBersihSetelahPajak
+        : Math.max(0, (r.totalLabaProyekLunas !== undefined ? r.totalLabaProyekLunas : (r.totalLabaProyek || 0)) - (r.totalPajak || 0));
+    setTeksDash('dash-modal', formatRp(labaBersihVal));
+
     const elLabaSub = document.getElementById('dash-laba-sub');
     if (elLabaSub) {
+        const jmlLunas = r.countProyekLunas || 0;
         if (labaBersihVal >= 0) {
             elLabaSub.className = 'stat-trend up';
-            elLabaSub.textContent = 'Laba Bersih Proyek';
+            elLabaSub.textContent = jmlLunas > 0 ? `Laba Bersih (${jmlLunas} Proyek Lunas)` : 'Proyek Lunas Setelah Pajak';
         } else {
             elLabaSub.className = 'stat-trend down';
-            elLabaSub.textContent = 'Defisit Proyek';
+            elLabaSub.textContent = 'Defisit Proyek Lunas';
         }
     }
 
-    // Nilai Strip Bawah Kartu
-    document.getElementById('dash-tot-masuk').textContent = formatRp(res.ringkasan.totalKasMasuk);
-    if (document.getElementById('dash-tot-keluar-sub')) {
-        document.getElementById('dash-tot-keluar-sub').textContent = formatRp(res.ringkasan.totalKasKeluar);
+    const elPajakStrip = document.getElementById('dash-daily-comments');
+    if (elPajakStrip) {
+        const totPjk = Number(r.totalPajak || 0);
+        const blmByr = Number(r.totalPajakBelumBayar || 0);
+        elPajakStrip.textContent = blmByr > 0
+            ? `${formatRp(totPjk)} (${formatRp(blmByr)} belum bayar)`
+            : `${formatRp(totPjk)} (Lunas)`;
     }
-    if (document.getElementById('dash-daily-comments')) {
-        document.getElementById('dash-daily-comments').textContent = formatRp(res.ringkasan.totalPajak || 0);
+
+    const totCadOps = Number(r.totalCadanganOperasional20 || 0);
+    const sisaCadOps = r.sisaCadanganOperasional !== undefined
+        ? Number(r.sisaCadanganOperasional)
+        : (totCadOps - Number(r.totalBebanOperasional || 0));
+    const totalDanaEkuitas = r.totalDanaEkuitasCV !== undefined
+        ? Number(r.totalDanaEkuitasCV)
+        : ((Number(r.totalModal) || 0) + sisaCadOps);
+    const sisaDanaKerja = r.sisaDanaKerjaCV !== undefined
+        ? Number(r.sisaDanaKerjaCV)
+        : (totalDanaEkuitas - (Number(r.totalKekayaanAsetStok) || 0));
+
+    setTeksDash('dash-aset-stok', formatRp(r.totalKekayaanAsetStok || 0));
+    const elAsetSub = document.getElementById('dash-aset-stok-sub');
+    if (elAsetSub) {
+        elAsetSub.className = sisaDanaKerja >= 0 ? 'stat-trend up' : 'stat-trend down';
+        elAsetSub.textContent = `${r.countAset || 0} Aset • ${r.countPersediaan || 0} Stok | Cadangan 20%: ${formatRp(sisaCadOps)}`;
     }
-    document.getElementById('dash-laba').textContent = formatRp(res.ringkasan.totalModal || 0);
-    
+    setTeksDash('dash-laba', formatRp(sisaDanaKerja));
+
+    setTeksDash('dash-piutang', formatRp(r.totalPiutangInvoice || 0));
+    const elPiutangSub = document.getElementById('dash-piutang-sub');
+    if (elPiutangSub) {
+        const cntInv = r.countInvoiceBelumLunas || 0;
+        elPiutangSub.className = cntInv > 0 ? 'stat-trend down' : 'stat-trend up';
+        elPiutangSub.textContent = cntInv > 0 ? `${cntInv} Invoice Belum Lunas` : 'Semua Invoice Lunas';
+    }
+    setTeksDash('dash-dividen-belum-tarik', formatRp(r.sisaDividenBelumDitarik || 0));
+
+    setTeksDash('dash-proyek', (r.proyekBerjalan || 0) + ' Proyek Aktif');
+
     // Target & Kinerja Keuangan CV
-    const kMasuk = Number(res.ringkasan.totalKasMasuk) || 0;
-    const kKeluar = Number(res.ringkasan.totalKasKeluar) || 0;
-    const kSaldo = Math.max(Number(res.ringkasan.saldoKas) || 0, 0);
-
-    if (document.getElementById('goal-val-1')) document.getElementById('goal-val-1').textContent = formatRp(kMasuk);
-    if (document.getElementById('goal-val-2')) document.getElementById('goal-val-2').textContent = formatRp(kKeluar);
-    if (document.getElementById('goal-val-3')) {
-        const jmlJalan = res.ringkasan.proyekBerjalan || 0;
-        const jmlSelesai = res.ringkasan.proyekSelesai || 0;
-        document.getElementById('goal-val-3').textContent = `${jmlJalan} Berjalan / ${jmlSelesai} Selesai`;
-    }
-
+    const kMasuk = Number(r.totalKasMasuk) || 0;
+    const kKeluar = Number(r.totalKasKeluar) || 0;
     const totalKasAll = kMasuk + kKeluar;
     const pctMasuk = totalKasAll > 0 ? Math.min(100, Math.round((kMasuk / totalKasAll) * 100)) : 0;
     const pctKeluar = kMasuk > 0 ? Math.min(100, Math.round((kKeluar / kMasuk) * 100)) : (kKeluar > 0 ? 100 : 0);
-    const totalP = (res.ringkasan.proyekBerjalan || 0) + (res.ringkasan.proyekSelesai || 0);
-    const pctProyek = totalP > 0 ? Math.round(((res.ringkasan.proyekSelesai || 0) / totalP) * 100) : 0;
+    const jmlJalan = Number(r.proyekBerjalan || 0);
+    const jmlSelesai = Number(r.proyekSelesai || 0);
+    const jmlPerencanaan = Number(r.countProyekPerencanaan || 0);
+    const totalP = jmlJalan + jmlSelesai + jmlPerencanaan;
+    const pctProyek = totalP > 0 ? Math.round((jmlSelesai / totalP) * 100) : 0;
+
+    setTeksDash('goal-val-1', `${pctMasuk}% (${formatRp(kMasuk)})`);
+    setTeksDash('goal-val-2', `${pctKeluar}% (${formatRp(kKeluar)})`);
+    setTeksDash('goal-val-3', `${pctProyek}% (${jmlSelesai} Selesai / ${totalP} Total)`);
 
     if (document.getElementById('goal-bar-1')) document.getElementById('goal-bar-1').style.width = pctMasuk + '%';
     if (document.getElementById('goal-bar-2')) document.getElementById('goal-bar-2').style.width = pctKeluar + '%';
@@ -195,32 +234,47 @@ function terapkanDataDashboard_(res) {
 
     // Simpan data kas & saldo untuk filter rentang grafik dinamis
     cacheDashboardKas = res.dataKasDashboard || [];
-    cacheSaldoKas = Number(res.ringkasan.saldoKas) || 0;
+    cacheSaldoKas = Number(r.saldoKas) || 0;
+
+    // Pre-hydrasi cache Proposal Penawaran dari muatAwal agar buka menu langsung instan
+    if (Array.isArray(res.daftarProposal)) {
+        dataProposalCache = urutkanDataTerbaru(res.daftarProposal, 'Tanggal');
+        if (typeof lastProposalFetchTime !== 'undefined') lastProposalFetchTime = Date.now();
+        if (typeof proposalPernahDimuat !== 'undefined') proposalPernahDimuat = true;
+        if (typeof simpanCacheProposalLokal === 'function') simpanCacheProposalLokal(dataProposalCache);
+    }
 
     // Render Grafik Tren Arus Kas Dinamis
     renderGrafikTrendKas();
     
-    // Tabel Proyek Berjalan & Belanja Harian (Tersambung langsung ke modal belanja)
+    // Tabel Proyek Terkini & Estimasi Laba
     const tProyek = document.getElementById('dash-tabel-proyek');
     if (tProyek) {
         if (!res.proyekTerkini || res.proyekTerkini.length === 0) {
-            tProyek.innerHTML = '<tr><td colspan="4" class="text-center py-4">Belum ada catatan proyek.</td></tr>';
+            tProyek.innerHTML = '<tr><td colspan="5" class="text-center py-4">Belum ada catatan proyek.</td></tr>';
         } else {
-            tProyek.innerHTML = res.proyekTerkini.map(p => `
+            tProyek.innerHTML = res.proyekTerkini.map(p => {
+                const labaVal = p.Laba !== undefined ? Number(p.Laba) : ((Number(p.NilaiKontrak) || 0) - (Number(p.TotalBelanja) || 0));
+                const badgeCls = p.Status === 'Berjalan' ? 'badge-biru' : (p.Status === 'Lunas' ? 'badge-sukses' : (p.Status === 'Selesai' ? 'badge-peringatan' : 'bg-abu text-redup'));
+                return `
                 <tr>
                     <td data-label="Proyek & Klien">
                         <div class="font-bold cursor-pointer hover-underline text-utama" onclick="bukaDetailProyek('${p.ID}')">${esc(p.NamaProyek)}</div>
-                        <div class="text-xs text-redup">${esc(p.Klien || '-')}</div>
+                        <div class="flex-center gap-1 mt-1" style="justify-content: flex-start; flex-wrap: wrap;">
+                            <span class="text-xs text-redup">${esc(p.Klien || '-')}</span>
+                            <span class="badge ${badgeCls}" style="font-size: 10px; padding: 1px 6px;">${esc(p.Status || '-')}</span>
+                        </div>
                     </td>
                     <td data-label="Nilai Kontrak" class="text-right font-bold">${formatRp(p.NilaiKontrak)}</td>
                     <td data-label="Belanja" class="text-right text-bahaya font-bold">${formatRp(p.TotalBelanja)}</td>
+                    <td data-label="Est. Laba" class="text-right font-bold" style="color: ${labaVal >= 0 ? '#059669' : '#DC2626'};">${formatRp(labaVal)}</td>
                     <td data-label="Aksi" class="text-center">
                         <button type="button" class="btn-aksi-tabel btn-aksi-lihat" onclick="bukaDetailProyek('${p.ID}')" title="${isAdmin() ? 'Buka Detail & Belanja Harian' : 'Lihat Detail Proyek'}" aria-label="Detail Proyek">
                             <svg><use href="#icon-eye"></use></svg>
                         </button>
                     </td>
-                </tr>
-            `).join('');
+                </tr>`;
+            }).join('');
             perbaruiPagingTabel('tabel-dash-proyek');
         }
     }
@@ -242,6 +296,924 @@ function terapkanDataDashboard_(res) {
             perbaruiPagingTabel('tabel-dash-pajak');
         }
     }
+}
+
+async function bukaInfoKartuDashboard(tipe) {
+    let r = (cacheResDashboard && cacheResDashboard.ringkasan) ? cacheResDashboard.ringkasan : null;
+    if (!r) {
+        try {
+            const res = await panggil('muatAwal', state.token);
+            if (res) {
+                cacheResDashboard = res;
+                lastDashboardFetchTime = Date.now();
+                r = res.ringkasan || {};
+            }
+        } catch (e) {
+            r = {};
+        }
+    }
+    if (!r) r = {};
+
+    const num = v => Number(v) || 0;
+    const totalMasuk = num(r.totalKasMasuk);
+    const nonModal = num(r.totalPemasukanNonModal);
+    const porsiModalMasuk = Math.max(0, totalMasuk - nonModal);
+
+    const totalKeluar = num(r.totalKasKeluar);
+    const bebanOps = num(r.totalBebanOperasional);
+    const keluarLainnya = Math.max(0, totalKeluar - bebanOps);
+
+    const saldoKas = num(r.saldoKas);
+    const pajakBelum = num(r.totalPajakBelumBayar);
+    const dividenBelum = num(r.sisaDividenBelumDitarik);
+    const kewajibanKas = pajakBelum + dividenBelum;
+    const kasBebas = r.kasBebas !== undefined ? num(r.kasBebas) : (saldoKas - kewajibanKas);
+
+    const labaBersih = num(r.labaBersihSetelahPajak);
+    const labaLunasSebelumPajak = num(r.totalLabaProyekLunas);
+    const totalPajak = num(r.totalPajak);
+    const pajakSudah = num(r.totalPajakSudahBayar);
+    const countLunas = num(r.countProyekLunas);
+
+    const nilaiAset = num(r.totalNilaiAset);
+    const countAset = num(r.countAset);
+    const nilaiStok = num(r.totalNilaiPersediaan);
+    const countStok = num(r.countPersediaan);
+    const totalAsetStok = num(r.totalKekayaanAsetStok);
+    const totalModal = num(r.totalModal);
+    const sisaModalTunai = r.sisaModalKerjaTunai !== undefined ? num(r.sisaModalKerjaTunai) : (totalModal - totalAsetStok);
+
+    const piutangInv = num(r.totalPiutangInvoice);
+    const countInvBelum = num(r.countInvoiceBelumLunas);
+    const totalHakDividen = num(r.totalHakDividenSekutu);
+    const dividenCair = num(r.totalDividenDicairkan);
+
+    let cfg = null;
+    if (tipe === 'pemasukan') {
+        cfg = {
+            judul: 'Penjelasan: Total Pemasukan Kas',
+            warna: '#2563EB',
+            bgSoft: '#EFF6FF',
+            nilaiUtama: formatRp(totalMasuk),
+            subUtama: 'Akumulasi seluruh kas masuk di Buku Arus Kas',
+            rumus: 'Total Pemasukan Kas = Pendapatan Non-Modal (Proyek / Lainnya) + Setoran Modal Kas',
+            rincian: [
+                { label: 'Total Pemasukan Kas', val: formatRp(totalMasuk), bold: true, color: '#2563EB' },
+                { label: 'Pendapatan Non-Modal (Pelunasan Proyek & Penerimaan Lain)', val: formatRp(nonModal) },
+                { label: 'Setoran Modal Sekutu & Transaksi Modal Masuk', val: formatRp(porsiModalMasuk) }
+            ],
+            penjelasan: 'Angka utama mencakup seluruh uang yang masuk ke kas/rekening perusahaan. Untuk melihat omset/pendapatan usaha murni tanpa tercampur setoran modal dari sekutu, lihat baris <strong>Pendapatan Non-Modal</strong>.',
+            links: [
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' },
+                { label: 'Cek Pencatatan Modal →', menu: 'm3-modal' }
+            ]
+        };
+    } else if (tipe === 'pengeluaran') {
+        cfg = {
+            judul: 'Penjelasan: Total Pengeluaran Kas',
+            warna: '#DC2626',
+            bgSoft: '#FEF2F2',
+            nilaiUtama: formatRp(totalKeluar),
+            subUtama: 'Akumulasi seluruh kas keluar perusahaan',
+            rumus: 'Total Pengeluaran Kas = Beban Operasional CV + Belanja Proyek, Aset, Stok, Pajak & Penarikan',
+            rincian: [
+                { label: 'Total Pengeluaran Kas', val: formatRp(totalKeluar), bold: true, color: '#DC2626' },
+                { label: 'Beban Operasional CV (Kantor, Gaji, Admin, Non-Proyek)', val: formatRp(bebanOps) },
+                { label: 'Belanja Proyek, Pembelian Aset/Stok, Pajak & Penarikan', val: formatRp(keluarLainnya) }
+            ],
+            penjelasan: 'Tidak semua pengeluaran kas adalah biaya habis pakai. Pengeluaran untuk membeli <strong>Aset</strong> dan <strong>Persediaan Barang</strong> berubah menjadi kekayaan perusahaan (terpantau di kartu Kekayaan Aset & Persediaan), sedangkan <strong>Beban Operasional CV</strong> adalah biaya rutin operasional non-proyek.',
+            links: [
+                { label: 'Lihat Pengeluaran Operasional →', menu: 'm16-operasional' },
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' }
+            ]
+        };
+    } else if (tipe === 'saldo_kas') {
+        cfg = {
+            judul: 'Penjelasan: Saldo Kas Bersih & Kas Bebas',
+            warna: '#059669',
+            bgSoft: '#ECFDF5',
+            nilaiUtama: formatRp(saldoKas),
+            subUtama: `Estimasi Kas Bebas: ${formatRp(kasBebas)}`,
+            rumus: 'Estimasi Kas Bebas = Saldo Kas Bersih − Pajak 11% Belum Bayar − Dividen Belum Ditarik',
+            rincian: [
+                { label: '1. Saldo Kas Bersih (Pemasukan − Pengeluaran)', val: formatRp(saldoKas), bold: true, color: '#059669' },
+                { label: '2. Dikurangi: Pajak 11% Belum Bayar', val: '− ' + formatRp(pajakBelum), color: '#DC2626' },
+                { label: '3. Dikurangi: Hak Dividen Sekutu Belum Ditarik', val: '− ' + formatRp(dividenBelum), color: '#DC2626' },
+                { label: 'Total Kewajiban Mengikat di Kas (2 + 3)', val: formatRp(kewajibanKas) },
+                { label: 'Estimasi Kas Bebas (Dana Aman Siap Pakai)', val: formatRp(kasBebas), bold: true, color: kasBebas >= 0 ? '#059669' : '#DC2626' }
+            ],
+            penjelasan: `<strong>Saldo Kas Bersih</strong> adalah total uang tunai riil yang ada di kas/rekening saat ini. Namun sebesar <strong>${formatRp(kewajibanKas)}</strong> sudah menjadi kewajiban pajak & hak dividen sekutu yang belum diambil, sehingga dana yang benar-benar bebas dipakai untuk operasional/proyek baru adalah <strong>${formatRp(kasBebas)}</strong>.`,
+            links: [
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' },
+                { label: 'Kelola Pajak →', menu: 'm7-pajak' },
+                { label: 'Pembagian Dividen →', menu: 'm5-dividen' }
+            ]
+        };
+    } else if (tipe === 'laba_bersih') {
+        cfg = {
+            judul: 'Penjelasan: Laba Bersih Proyek Lunas & Pajak 11%',
+            warna: '#D97706',
+            bgSoft: '#FFFBEB',
+            nilaiUtama: formatRp(labaBersih),
+            subUtama: `${countLunas} Proyek Berstatus Lunas`,
+            rumus: 'Laba Bersih Proyek Lunas = Laba Kotor Proyek Lunas − Total Beban Pajak (11%)',
+            rincian: [
+                { label: `Laba Kotor Proyek Lunas (${countLunas} Proyek)`, val: formatRp(labaLunasSebelumPajak), bold: true },
+                { label: 'Total Beban Pajak (11%)', val: '− ' + formatRp(totalPajak), color: '#DC2626' },
+                { label: '• Pajak Sudah Dibayar', val: formatRp(pajakSudah), color: '#059669' },
+                { label: '• Pajak Belum Dibayar', val: formatRp(pajakBelum), color: pajakBelum > 0 ? '#DC2626' : '#059669' },
+                { label: 'Laba Bersih Setelah Pajak (Dasar Bagi Hasil)', val: formatRp(labaBersih), bold: true, color: '#D97706' }
+            ],
+            penjelasan: 'Laba Bersih ini dihitung <strong>khusus dari proyek yang sudah berstatus Lunas</strong> (Nilai Kontrak − Belanja Proyek) dikurangi Pajak 11%, agar angkanya 100% sinkron dengan dasar perhitungan pembagian Dividen Sekutu (30% Pasif, 50% Aktif, 20% Cadangan Operasional CV).',
+            links: [
+                { label: 'Lihat Data Proyek →', menu: 'm6-proyek' },
+                { label: 'Kelola Pajak →', menu: 'm7-pajak' },
+                { label: 'Pembagian Dividen →', menu: 'm5-dividen' }
+            ]
+        };
+    } else if (tipe === 'aset_stok' || tipe === 'cadangan_operasional') {
+        const totCadOps = num(r.totalCadanganOperasional20);
+        const sisaCadOps = r.sisaCadanganOperasional !== undefined ? num(r.sisaCadanganOperasional) : (totCadOps - bebanOps);
+        const totalDanaEkuitas = r.totalDanaEkuitasCV !== undefined ? num(r.totalDanaEkuitasCV) : (totalModal + sisaCadOps);
+        const sisaDanaKerja = r.sisaDanaKerjaCV !== undefined ? num(r.sisaDanaKerjaCV) : (totalDanaEkuitas - totalAsetStok);
+
+        cfg = {
+            judul: 'Penjelasan: Aset, Persediaan & Cadangan (20%)',
+            warna: '#2563EB',
+            bgSoft: '#EFF6FF',
+            nilaiUtama: formatRp(totalAsetStok),
+            subUtama: `${countAset} Aset & ${countStok} Item Persediaan | Sisa Dana Kerja: ${formatRp(sisaDanaKerja)}`,
+            rumus: '(Modal Bersih + Sisa Cadangan 20%) − (Aset + Persediaan) = Sisa Dana Kerja Tunai',
+            rincian: [
+                {
+                    label: '1. Modal Bersih Sekutu',
+                    sub: 'Setoran Modal − Penarikan Modal',
+                    val: formatRp(totalModal),
+                    color: '#2563EB'
+                },
+                {
+                    label: '2. Sisa Cadangan 20% (Laba Ditahan)',
+                    sub: `Alokasi 20% (${formatRp(totCadOps)}) − Beban Operasional (${formatRp(bebanOps)})`,
+                    val: (sisaCadOps >= 0 ? '+ ' : '− ') + formatRp(Math.abs(sisaCadOps)),
+                    color: sisaCadOps >= 0 ? '#059669' : '#DC2626'
+                },
+                {
+                    label: 'Total Dana Perusahaan (1 + 2)',
+                    val: formatRp(totalDanaEkuitas),
+                    bold: true,
+                    highlight: true
+                },
+                {
+                    label: '3. Terikat di Aset & Persediaan',
+                    sub: `${countAset} Aset (${formatRp(nilaiAset)}) + ${countStok} Stok (${formatRp(nilaiStok)})`,
+                    val: '− ' + formatRp(totalAsetStok),
+                    color: '#DC2626'
+                },
+                {
+                    label: 'Sisa Dana Kerja Tunai CV',
+                    sub: 'Sudah termasuk di Estimasi Kas Bebas (kas siap dipakai)',
+                    val: formatRp(sisaDanaKerja),
+                    bold: true,
+                    highlight: true,
+                    color: sisaDanaKerja >= 0 ? '#059669' : '#DC2626'
+                }
+            ],
+            penjelasan: `• <strong>Modal &amp; Cadangan 20%</strong> boleh dipakai untuk operasional, aset/inventaris, dan persediaan (uang persediaan otomatis kembali ke kas saat proyek lunas).<br>• <strong>Sudah Termasuk di Kas Siap Pakai:</strong> Nilai Sisa Cadangan 20% (<strong>${formatRp(sisaCadOps)}</strong>) dan Sisa Dana Kerja Tunai (<strong>${formatRp(sisaDanaKerja)}</strong>) sudah berada di dalam <strong>Saldo Kas Bersih / Estimasi Kas Bebas</strong>, bukan dana terpisah.`,
+            links: [
+                { label: 'Daftar Aset →', menu: 'm10-aset' },
+                { label: 'Persediaan Barang →', menu: 'm14-persediaan' },
+                { label: 'Pengeluaran Operasional →', menu: 'm16-operasional' },
+                { label: 'Pencatatan Modal →', menu: 'm3-modal' }
+            ]
+        };
+    } else if (tipe === 'piutang_dividen') {
+        cfg = {
+            judul: 'Penjelasan: Piutang Invoice & Dividen Belum Ditarik',
+            warna: '#DC2626',
+            bgSoft: '#FEF2F2',
+            nilaiUtama: formatRp(piutangInv),
+            subUtama: countInvBelum > 0 ? `${countInvBelum} Invoice Belum Lunas` : 'Semua Invoice Lunas',
+            rumus: 'Dividen Belum Ditarik = Total Hak Dividen Sekutu − Total Penarikan Dividen Dicairkan',
+            rincian: [
+                { label: `Piutang Invoice Belum Lunas (${countInvBelum} Tagihan)`, val: formatRp(piutangInv), bold: true, color: piutangInv > 0 ? '#DC2626' : '#059669' },
+                { label: 'Total Hak Dividen Sekutu (Pasif 30% + Aktif 50%)', val: formatRp(totalHakDividen) },
+                { label: 'Dividen Sudah Dicairkan / Ditarik', val: '− ' + formatRp(dividenCair), color: '#059669' },
+                { label: 'Sisa Dividen Belum Ditarik (Kewajiban ke Sekutu)', val: formatRp(dividenBelum), bold: true, color: '#DC2626' }
+            ],
+            penjelasan: '<strong>Piutang Invoice</strong> adalah tagihan ke klien yang belum dibayar (potensi kas masuk di masa depan). Sementara <strong>Dividen Belum Ditarik</strong> adalah hak bagian laba sekutu dari proyek lunas yang masih mengendap di kas CV dan belum dicairkan (tidak termasuk Cadangan Operasional 20%).',
+            links: [
+                { label: 'Kelola Invoice Tagihan →', menu: 'm9-invoice' },
+                { label: 'Riwayat Penarikan Dividen →', menu: 'm13-penarikandividen' }
+            ]
+        };
+    }
+
+    if (!cfg) return;
+    tampilkanModalInfoKartu_(cfg);
+}
+
+function tampilkanModalInfoKartu_(cfg) {
+    if (!cfg) return;
+
+    const elJudul = document.getElementById('info-kartu-judul');
+    const elBody = document.getElementById('info-kartu-body');
+    const elFooter = document.getElementById('info-kartu-footer');
+
+    if (elJudul) elJudul.textContent = cfg.judul;
+    if (elBody) {
+        const rowsHtml = (cfg.rincian || []).map(item => `
+            <div class="info-kartu-rincian-row" style="${item.highlight ? 'background: #F8FAFC;' : ''}">
+              <div>
+                <div style="color: ${item.bold ? '#0F172A' : '#475569'}; font-weight: ${item.bold ? '700' : '500'};">${item.label}</div>
+                ${item.sub ? `<div style="font-size: 11.5px; color: #64748B; margin-top: 2px;">${item.sub}</div>` : ''}
+              </div>
+              <span style="font-weight: ${item.bold ? '700' : '600'}; color: ${item.color || '#0F172A'}; white-space: nowrap;">${item.val}</span>
+            </div>
+        `).join('');
+
+        elBody.innerHTML = `
+            <div class="p-3 mb-3 radius-md" style="background: ${cfg.bgSoft || '#EFF6FF'}; border: 1px solid #E2E8F0;">
+              <div class="text-xs font-bold uppercase" style="color: ${cfg.warna || '#2563EB'};">${cfg.subUtama || ''}</div>
+              <div class="text-2xl font-bold mt-1" style="color: ${cfg.warna || '#2563EB'};">${cfg.nilaiUtama || '-'}</div>
+            </div>
+
+            <div class="p-3 mb-3 radius-md" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12.5px; color: #334155;">
+              <strong>Rumus / Sumber:</strong> ${cfg.rumus || '-'}
+            </div>
+
+            <div class="mb-3">
+              <div class="text-xs font-bold text-redup uppercase mb-2">Rincian Angka Riil Saat Ini</div>
+              <div class="info-kartu-box">${rowsHtml}</div>
+            </div>
+
+            <div class="p-3 radius-md" style="background: #FFFBEB; border: 1px solid #FDE68A; font-size: 13px; color: #78350F; line-height: 1.55;">
+              <strong>💡 Penjelasan:</strong><br>${cfg.penjelasan || '-'}
+            </div>
+        `;
+    }
+
+    if (elFooter) {
+        const navBtns = (cfg.links || []).map(l =>
+            `<button type="button" class="btn btn-outline btn-sm" onclick="tutupModal('modal-info-kartu-dash'); bukaMenu('${l.menu}')">${l.label}</button>`
+        ).join('');
+        elFooter.innerHTML = `
+            <div class="flex-center gap-2" style="flex-wrap: wrap; justify-content: flex-start;">${navBtns}</div>
+            <button type="button" class="btn btn-utama btn-sm" onclick="tutupModal('modal-info-kartu-dash')">Tutup</button>
+        `;
+    }
+
+    bukaModal('modal-info-kartu-dash');
+}
+
+function bacaTeksElem(id, fallback = '-') {
+    const el = document.getElementById(id);
+    return el ? (el.textContent || fallback).trim() : fallback;
+}
+
+function bukaInfoKartuMenu(cardId) {
+    const num = v => Number(v) || 0;
+    const nilaiTampil = bacaTeksElem(cardId, '0');
+    let cfg = null;
+
+    // 1. MENU PENGELUARAN OPERASIONAL (m16-operasional)
+    if (['ops-tot-pengeluaran', 'ops-tot-kantor', 'ops-tot-admin', 'ops-rata-bulanan'].includes(cardId)) {
+        const totSemua = bacaTeksElem('ops-tot-pengeluaran');
+        const totKantor = bacaTeksElem('ops-tot-kantor');
+        const totAdmin = bacaTeksElem('ops-tot-admin');
+        const rataBln = bacaTeksElem('ops-rata-bulanan');
+        const cntOps = bacaTeksElem('ops-count-transaksi');
+        const listOps = (dataOperasionalCache && Array.isArray(dataOperasionalCache.daftar)) ? dataOperasionalCache.daftar : [];
+        const lainnyaOps = Math.max(0, parseNominal(totSemua) - parseNominal(totKantor) - parseNominal(totAdmin));
+
+        const mapMeta = {
+            'ops-tot-pengeluaran': {
+                judul: 'Penjelasan: Total Biaya Operasional CV',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Total Biaya Operasional = Operasional CV + Administrasi & Kantor + Biaya Non-Proyek Lainnya',
+                ket: 'Merupakan akumulasi seluruh biaya rutin operasional perusahaan di luar belanja proyek, pembelian aset, pengadaan persediaan stok, setoran pajak, maupun penarikan dividen/modal. Biaya ini secara konseptual ditutup oleh porsi <strong>Cadangan Operasional (20%)</strong>.'
+            },
+            'ops-tot-kantor': {
+                judul: 'Penjelasan: Operasional CV (Gaji, Utilitas & Sewa)',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Jumlah transaksi Arus Kas keluar berkategori "Operasional CV"',
+                ket: 'Mencakup biaya operasional harian kantor seperti gaji pokok/tunjangan karyawan non-proyek, listrik, air, internet, sewa tempat usaha, konsumsi, BBM kantor, dan pemeliharaan gedung.'
+            },
+            'ops-tot-admin': {
+                judul: 'Penjelasan: Administrasi & Kantor',
+                warna: '#6D28D9', bgSoft: '#F5F3FF',
+                rumus: 'Jumlah transaksi Arus Kas keluar berkategori "Administrasi & Kantor"',
+                ket: 'Mencakup pengeluaran administrasi seperti ATK, percetakan, notaris/perizinan, biaya admin bank, serta langganan software, domain, dan server.'
+            },
+            'ops-rata-bulanan': {
+                judul: 'Penjelasan: Rata-rata Biaya Operasional / Bulan',
+                warna: '#D97706', bgSoft: '#FFFBEB',
+                rumus: 'Rata-rata Bulanan = Total Biaya Operasional ÷ Jumlah Bulan Unik yang Memiliki Transaksi',
+                ket: 'Menunjukkan perkiraan beban tetap (<em>burn rate</em>) operasional kantor setiap bulan agar manajemen dapat memastikan kas cadangan cukup untuk membiayai rutin kantor.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${cntOps} (${listOps.length} total tercatat di sistem)`,
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Biaya Operasional', val: totSemua, bold: true, color: '#DC2626', highlight: cardId === 'ops-tot-pengeluaran' },
+                { label: 'Kategori Operasional CV (Gaji, Utilitas, Sewa)', val: totKantor, color: '#2563EB', highlight: cardId === 'ops-tot-kantor' },
+                { label: 'Kategori Administrasi & Kantor (ATK, Bank, IT)', val: totAdmin, color: '#6D28D9', highlight: cardId === 'ops-tot-admin' },
+                { label: 'Kategori Non-Proyek Lain-lain', val: formatRp(lainnyaOps) },
+                { label: 'Estimasi Rata-rata / Bulan', val: rataBln, bold: true, color: '#D97706', highlight: cardId === 'ops-rata-bulanan' }
+            ],
+            penjelasan: m.ket,
+            links: [{ label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' }]
+        };
+    }
+
+    // 2. MENU DATA PROYEK (m6-proyek)
+    else if (['proyek-tot-penerimaan', 'proyek-tot-pengeluaran', 'proyek-sisa-kas'].includes(cardId)) {
+        const listP = Array.isArray(dataProyekCache) ? dataProyekCache : [];
+        let totKontrak = 0, totBelanja = 0, totMasuk = 0, cntLunas = 0, cntJalan = 0, cntSelesai = 0;
+        listP.forEach(p => {
+            if (p.Status === 'Dibatalkan') return;
+            totKontrak += num(p.NilaiKontrak);
+            totBelanja += num(p.TotalBelanja);
+            totMasuk += num(p.KasMasuk);
+            if (p.Status === 'Lunas') cntLunas++;
+            else if (p.Status === 'Berjalan') cntJalan++;
+            else if (p.Status === 'Selesai') cntSelesai++;
+        });
+        const selisihTampil = bacaTeksElem('proyek-sisa-kas');
+        const piutangKontrak = Math.max(0, totKontrak - totMasuk);
+
+        const mapMeta = {
+            'proyek-tot-penerimaan': {
+                judul: 'Penjelasan: Kas Masuk Riil Proyek',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Kas Masuk Riil = Total Uang Pembayaran Proyek (DP/Termin/Pelunasan) yang sudah masuk ke Buku Arus Kas',
+                ket: 'Angka ini menunjukkan uang tunai yang <strong>benar-benar sudah diterima</strong> dari klien (berbeda dengan Total Nilai Kontrak yang mungkin sebagian masih berupa termin/piutang yang belum dibayar).'
+            },
+            'proyek-tot-pengeluaran': {
+                judul: 'Penjelasan: Total Belanja Proyek',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Total Belanja Proyek = Akumulasi seluruh item pengeluaran di modal Detail Proyek (Kas Perusahaan + Pemakaian Persediaan Gudang)',
+                ket: 'Mencakup seluruh biaya modal kerja langsung untuk mengerjakan proyek: material, upah, peralatan, transportasi, serta barang yang diambil dari stok gudang persediaan.'
+            },
+            'proyek-sisa-kas': {
+                judul: 'Penjelasan: Sisa Anggaran / Surplus Kas Proyek',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Sisa Kas Riil Proyek = Kas Masuk Riil Proyek − Total Belanja Proyek',
+                ket: 'Menunjukkan selisih bersih antara uang proyek yang sudah diterima di kas dengan biaya belanja yang sudah dikeluarkan. Jika klien belum melunasi pembayaran sementara belanja proyek sudah berjalan, angka ini bisa negatif sementara hingga pelunasan masuk.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${cntLunas} Lunas • ${cntSelesai} Selesai • ${cntJalan} Berjalan`,
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Nilai Kontrak Proyek (Keseluruhan)', val: formatRp(totKontrak) },
+                { label: 'Kas Masuk Riil Diterima dari Klien', val: bacaTeksElem('proyek-tot-penerimaan'), bold: true, color: '#2563EB', highlight: cardId === 'proyek-tot-penerimaan' },
+                { label: 'Sisa Kontrak Belum Tertagih / Masuk Kas', val: formatRp(piutangKontrak) },
+                { label: 'Total Belanja Proyek (HPP Langsung)', val: '− ' + bacaTeksElem('proyek-tot-pengeluaran'), bold: true, color: '#DC2626', highlight: cardId === 'proyek-tot-pengeluaran' },
+                { label: 'Sisa Kas Riil Proyek (Masuk − Belanja)', val: selisihTampil, bold: true, color: parseNominal(selisihTampil) >= 0 ? '#059669' : '#DC2626', highlight: cardId === 'proyek-sisa-kas' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' },
+                { label: 'Cek Invoice Tagihan →', menu: 'm9-invoice' }
+            ]
+        };
+    }
+
+    // 3. MENU BUKU ARUS KAS (m4-aruskas)
+    else if (['kas-tot-masuk', 'kas-tot-keluar', 'kas-tot-proyek', 'kas-saldo-bersih'].includes(cardId)) {
+        const masukT = bacaTeksElem('kas-tot-masuk');
+        const keluarT = bacaTeksElem('kas-tot-keluar');
+        const proyekT = bacaTeksElem('kas-tot-proyek');
+        const saldoT = bacaTeksElem('kas-saldo-bersih');
+        const lainnyaKeluar = Math.max(0, parseNominal(keluarT) - parseNominal(proyekT));
+
+        const mapMeta = {
+            'kas-tot-masuk': {
+                judul: 'Penjelasan: Total Pemasukan Buku Kas',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Total Pemasukan = Akumulasi seluruh transaksi Arus Kas bertipe Pemasukan (sesuai filter aktif)',
+                ket: 'Mencakup seluruh kas masuk dari pelunasan/termin proyek, setoran modal sekutu, maupun penerimaan kas lainnya sesuai filter pencarian/bulan yang sedang aktif.'
+            },
+            'kas-tot-keluar': {
+                judul: 'Penjelasan: Total Pengeluaran Buku Kas',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Total Pengeluaran = Belanja Proyek + Operasional CV + Pengadaan Aset/Stok + Setoran Pajak + Penarikan Dividen/Modal',
+                ket: 'Menunjukkan seluruh arus kas keluar yang tercatat di Buku Arus Kas sesuai filter aktif, termasuk belanja proyek yang otomatis tersinkron maupun pembelian aset & stok.'
+            },
+            'kas-tot-proyek': {
+                judul: 'Penjelasan: Pengeluaran Khusus Proyek di Arus Kas',
+                warna: '#6D28D9', bgSoft: '#F5F3FF',
+                rumus: 'Jumlah transaksi keluar di Buku Arus Kas yang terkait langsung dengan Proyek (IDProyek / kategori Proyek)',
+                ket: 'Menunjukkan porsi kas keluar yang murni dialokasikan untuk belanja proyek di luar pengeluaran operasional rutin kantor, pembelian aset, atau penarikan dividen.'
+            },
+            'kas-saldo-bersih': {
+                judul: 'Penjelasan: Saldo Kas Bersih (Buku Arus Kas)',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Saldo Kas Bersih = Total Pemasukan Kas − Total Pengeluaran Kas',
+                ket: 'Selisih bersih antara uang masuk dan keluar sesuai filter di Buku Arus Kas. Saat tanpa filter (Semua Bulan), angka ini sama dengan Saldo Kas Bersih pada Dashboard utama.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('kas-count-masuk')} • ${bacaTeksElem('kas-count-keluar')}`,
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Pemasukan Kas', val: masukT, bold: true, color: '#2563EB', highlight: cardId === 'kas-tot-masuk' },
+                { label: 'Total Pengeluaran Kas', val: '− ' + keluarT, bold: true, color: '#DC2626', highlight: cardId === 'kas-tot-keluar' },
+                { label: '• Porsi Belanja Khusus Proyek', val: proyekT, color: '#6D28D9', highlight: cardId === 'kas-tot-proyek' },
+                { label: '• Operasional, Aset, Stok, Pajak & Dividen', val: formatRp(lainnyaKeluar) },
+                { label: 'Saldo Kas Bersih (Masuk − Keluar)', val: saldoT, bold: true, color: parseNominal(saldoT) >= 0 ? '#059669' : '#DC2626', highlight: cardId === 'kas-saldo-bersih' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Lihat Pengeluaran Operasional →', menu: 'm16-operasional' },
+                { label: 'Lihat Data Proyek →', menu: 'm6-proyek' }
+            ]
+        };
+    }
+
+    // 4. MENU INVOICE TAGIHAN (m9-invoice)
+    else if (['invoice-tot-tagihan', 'invoice-tot-lunas', 'invoice-tot-piutang'].includes(cardId)) {
+        const listInv = Array.isArray(dataInvoiceCache) ? dataInvoiceCache : [];
+        const cntBatal = listInv.filter(x => String(x.Status || '').toLowerCase() === 'dibatalkan').length;
+        const mapMeta = {
+            'invoice-tot-tagihan': {
+                judul: 'Penjelasan: Total Nilai Invoice Tagihan',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Total Nilai Tagihan = Jumlah TotalTagihan seluruh Invoice aktif (sudah termasuk PPN jika ada, tidak menghitung yang Dibatalkan)',
+                ket: 'Merupakan akumulasi seluruh tagihan resmi yang telah diterbitkan kepada klien (baik yang sudah lunas maupun yang masih menunggu pembayaran).'
+            },
+            'invoice-tot-lunas': {
+                judul: 'Penjelasan: Invoice Sudah Dibayar (Lunas)',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Jumlah TotalTagihan dari seluruh Invoice berstatus "Lunas"',
+                ket: 'Menunjukkan nilai tagihan yang sudah berhasil dilunasi klien. Saat invoice diubah ke status Lunas, sistem otomatis mensinkronkan pemasukan ke Buku Arus Kas dan status proyek terkait.'
+            },
+            'invoice-tot-piutang': {
+                judul: 'Penjelasan: Piutang / Belum Lunas (Invoice)',
+                warna: '#D97706', bgSoft: '#FFFBEB',
+                rumus: 'Piutang Invoice = Total Nilai Tagihan Aktif − Total Invoice Lunas',
+                ket: 'Menunjukkan total uang perusahaan yang masih berada di klien (invoice berstatus Draft atau Terkirim yang belum dibayar) dan menjadi potensi pemasukan kas berikutnya.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('invoice-count-semua')} • ${bacaTeksElem('invoice-count-piutang')}`,
+            rumus: m.rumus,
+            rincian: [
+                { label: `Total Nilai Tagihan Aktif (${bacaTeksElem('invoice-count-semua')})`, val: bacaTeksElem('invoice-tot-tagihan'), bold: true, color: '#2563EB', highlight: cardId === 'invoice-tot-tagihan' },
+                { label: `Sudah Dibayar (${bacaTeksElem('invoice-count-lunas')})`, val: bacaTeksElem('invoice-tot-lunas'), color: '#059669', highlight: cardId === 'invoice-tot-lunas' },
+                { label: `Piutang / Belum Lunas (${bacaTeksElem('invoice-count-piutang')})`, val: bacaTeksElem('invoice-tot-piutang'), bold: true, color: '#D97706', highlight: cardId === 'invoice-tot-piutang' },
+                { label: 'Invoice Dibatalkan (Tidak Dihitung)', val: `${cntBatal} Invoice` }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Buka Data Proyek →', menu: 'm6-proyek' },
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' }
+            ]
+        };
+    }
+
+    // 5. MENU DAFTAR ASET (m10-aset)
+    else if (['aset-tot-unit', 'aset-tot-nilai', 'aset-tot-baik', 'aset-tot-rusak'].includes(cardId)) {
+        const listA = Array.isArray(dataAsetCache) ? dataAsetCache : [];
+        const katMap = {};
+        listA.forEach(a => {
+            const k = a.KategoriAset || 'Lain-lain';
+            katMap[k] = (katMap[k] || 0) + (num(a.HargaPerolehan));
+        });
+        const katRows = Object.keys(katMap).slice(0, 4).map(k => ({ label: `• Kategori ${esc(k)}`, val: formatRp(katMap[k]) }));
+
+        const mapMeta = {
+            'aset-tot-unit': {
+                judul: 'Penjelasan: Total Unit Aset Perusahaan',
+                warna: '#1E293B', bgSoft: '#F8FAFC',
+                rumus: 'Jumlah seluruh item aset tetap & inventaris kerja yang tercatat di database DataAset',
+                ket: 'Menghitung total unit aset/inventaris milik CV (perangkat IT, peralatan kerja, kendaraan, furnitur, dll) sesuai filter aktif.'
+            },
+            'aset-tot-nilai': {
+                judul: 'Penjelasan: Total Nilai Perolehan Aset',
+                warna: '#6D28D9', bgSoft: '#F5F3FF',
+                rumus: 'Total Nilai Perolehan = Akumulasi HargaPerolehan seluruh unit aset',
+                ket: 'Menunjukkan nilai modal/kas yang diinvestasikan menjadi aset perusahaan. Pencatatan aset sudah tersinkron 2 arah dengan Buku Arus Kas (Pengadaan Aset & Inventaris).'
+            },
+            'aset-tot-baik': {
+                judul: 'Penjelasan: Aset Kondisi Baik',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Jumlah unit aset dengan kondisi "Baik"',
+                ket: 'Menunjukkan jumlah aset yang berada dalam kondisi prima dan siap digunakan untuk mendukung operasional maupun pekerjaan proyek.'
+            },
+            'aset-tot-rusak': {
+                judul: 'Penjelasan: Aset Perlu Perbaikan / Rusak',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Jumlah unit aset selain kondisi "Baik" (Perlu Perbaikan / Rusak Ringan / Rusak Berat)',
+                ket: 'Menjadi indikator pemeliharaan agar tim segera melakukan servis atau peremajaan alat sebelum menghambat jadwal proyek.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('aset-tot-unit')} • Nilai ${bacaTeksElem('aset-tot-nilai')}`,
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Unit Aset', val: bacaTeksElem('aset-tot-unit'), highlight: cardId === 'aset-tot-unit' },
+                { label: 'Total Nilai Perolehan Aset', val: bacaTeksElem('aset-tot-nilai'), bold: true, color: '#6D28D9', highlight: cardId === 'aset-tot-nilai' },
+                { label: 'Kondisi Baik', val: bacaTeksElem('aset-tot-baik'), color: '#059669', highlight: cardId === 'aset-tot-baik' },
+                { label: 'Perlu Perbaikan / Rusak', val: bacaTeksElem('aset-tot-rusak'), color: '#DC2626', highlight: cardId === 'aset-tot-rusak' }
+            ].concat(katRows),
+            penjelasan: m.ket,
+            links: [
+                { label: 'Persediaan Barang →', menu: 'm14-persediaan' },
+                { label: 'Buku Arus Kas →', menu: 'm4-aruskas' }
+            ]
+        };
+    }
+
+    // 6. MENU PERSEDIAAN BARANG (m14-persediaan)
+    else if (['persediaan-tot-jenis', 'persediaan-tot-nilai', 'persediaan-tot-tersedia', 'persediaan-tot-kritis'].includes(cardId)) {
+        const listS = Array.isArray(dataPersediaanCache) ? dataPersediaanCache : [];
+        let totalQty = 0;
+        listS.forEach(s => { totalQty += num(s.Jumlah); });
+        const mapMeta = {
+            'persediaan-tot-jenis': {
+                judul: 'Penjelasan: Total Jenis Barang Persediaan',
+                warna: '#1E293B', bgSoft: '#F8FAFC',
+                rumus: 'Jumlah baris item material & stok gudang di sheet DataPersediaan',
+                ket: 'Menunjukkan keragaman jenis barang/material proyek yang saat ini terdata di gudang CV (total fisik saat ini ' + totalQty + ' unit gabungan).'
+            },
+            'persediaan-tot-nilai': {
+                judul: 'Penjelasan: Total Nilai Persediaan Barang',
+                warna: '#6D28D9', bgSoft: '#F5F3FF',
+                rumus: 'Total Nilai Persediaan = Akumulasi (Jumlah Stok × Harga Satuan) seluruh barang di gudang',
+                ket: 'Merupakan nilai dana/modal kerja yang saat ini mengendap berbentuk stok material. Ketika barang diambil dari gudang untuk proyek, nilai persediaan ini berkurang dan pindah menjadi Belanja Proyek tanpa memotong kas lagi, lalu kembali menjadi uang kas saat proyek lunas.'
+            },
+            'persediaan-tot-tersedia': {
+                judul: 'Penjelasan: Stok Tersedia / Aman',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Jumlah jenis barang dengan StatusStok "Tersedia"',
+                ket: 'Menunjukkan item stok yang jumlahnya masih mencukupi dan siap langsung dialokasikan ke Belanja Proyek.'
+            },
+            'persediaan-tot-kritis': {
+                judul: 'Penjelasan: Stok Menipis / Kritis / Habis',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Jumlah jenis barang dengan StatusStok "Menipis" atau "Habis" (atau Jumlah ≤ 2)',
+                ket: 'Peringatan dini untuk item material yang stoknya menipis/habis agar segera dilakukan restok jika masih dibutuhkan proyek berjalan.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('persediaan-tot-jenis')} (${totalQty} Total Qty)`,
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Jenis Barang Tercatat', val: bacaTeksElem('persediaan-tot-jenis'), highlight: cardId === 'persediaan-tot-jenis' },
+                { label: 'Total Nilai Persediaan Gudang', val: bacaTeksElem('persediaan-tot-nilai'), bold: true, color: '#6D28D9', highlight: cardId === 'persediaan-tot-nilai' },
+                { label: 'Stok Tersedia / Aman', val: bacaTeksElem('persediaan-tot-tersedia'), color: '#059669', highlight: cardId === 'persediaan-tot-tersedia' },
+                { label: 'Stok Menipis / Kritis', val: bacaTeksElem('persediaan-tot-kritis'), color: '#DC2626', highlight: cardId === 'persediaan-tot-kritis' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Daftar Aset →', menu: 'm10-aset' },
+                { label: 'Data Proyek →', menu: 'm6-proyek' }
+            ]
+        };
+    }
+
+    // 7. MENU PENCATATAN MODAL (m3-modal)
+    else if (['modal-tot-setor', 'modal-tot-tarik', 'modal-saldo-bersih'].includes(cardId)) {
+        const setorT = bacaTeksElem('modal-tot-setor');
+        const tarikT = bacaTeksElem('modal-tot-tarik');
+        const bersihT = bacaTeksElem('modal-saldo-bersih');
+        const kerjaT = bacaTeksElem('modal-kerja-tunai');
+
+        const mapMeta = {
+            'modal-tot-setor': {
+                judul: 'Penjelasan: Total Setoran Modal Sekutu',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Akumulasi seluruh transaksi "Setoran Modal" dari sekutu (tersinkron ke Arus Kas masuk)',
+                ket: 'Mencatat total modal yang disetorkan oleh para sekutu ke rekening perusahaan sebagai modal kerja awal atau tambahan modal.'
+            },
+            'modal-tot-tarik': {
+                judul: 'Penjelasan: Total Penarikan Modal / Prive',
+                warna: '#DC2626', bgSoft: '#FEF2F2',
+                rumus: 'Akumulasi seluruh transaksi "Penarikan Modal" oleh sekutu (tersinkron ke Arus Kas keluar)',
+                ket: 'Mencatat pengembalian modal pokok atau penarikan prive modal oleh sekutu (berbeda dengan Penarikan Dividen yang berasal dari bagi hasil laba proyek).'
+            },
+            'modal-saldo-bersih': {
+                judul: 'Penjelasan: Modal Bersih Aktif Sekutu',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Modal Bersih Aktif = Total Setoran Modal − Total Penarikan Modal / Prive',
+                ket: 'Menunjukkan nilai modal pokok sekutu yang masih aktif berada di perusahaan. Angka ini tidak dikurangi saat membeli Aset atau Persediaan karena aset/stok hanyalah perubahan wujud dari modal tersebut.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('modal-count-setor')} • ${bacaTeksElem('modal-count-tarik')}`,
+            rumus: m.rumus,
+            rincian: [
+                { label: `Total Setoran Modal (${bacaTeksElem('modal-count-setor')})`, val: setorT, color: '#059669', highlight: cardId === 'modal-tot-setor' },
+                { label: `Total Penarikan Modal (${bacaTeksElem('modal-count-tarik')})`, val: '− ' + tarikT, color: '#DC2626', highlight: cardId === 'modal-tot-tarik' },
+                { label: 'Modal Bersih Aktif (Setoran − Penarikan)', val: bersihT, bold: true, color: '#2563EB', highlight: cardId === 'modal-saldo-bersih' },
+                { label: 'Sisa Modal Kerja Tunai (Dikurangi Aset & Stok)', val: kerjaT, bold: true, color: '#D97706' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Daftar Aset →', menu: 'm10-aset' },
+                { label: 'Persediaan Barang →', menu: 'm14-persediaan' }
+            ]
+        };
+    }
+
+    // 8. MENU PEMBAGIAN DIVIDEN (m5-dividen)
+    else if (['dividen-tot-semua', 'dividen-tot-operasional', 'dividen-tot-pasif', 'dividen-tot-aktif'].includes(cardId)) {
+        const totSemua = bacaTeksElem('dividen-tot-semua');
+        const totOp = bacaTeksElem('dividen-tot-operasional');
+        const totPasif = bacaTeksElem('dividen-tot-pasif');
+        const totAktif = bacaTeksElem('dividen-tot-aktif');
+
+        const mapMeta = {
+            'dividen-tot-semua': {
+                judul: 'Penjelasan: Total Laba Bersih Proyek Didistribusikan (100%)',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Total Laba Dibagikan (100%) = Operasional CV (20%) + Sekutu Pasif (30%) + Sekutu Aktif (50%)',
+                ket: 'Berasal dari akumulasi laba bersih proyek berstatus <strong>Lunas</strong> setelah dipotong kewajiban Pajak 11%. Angka 100% ini langsung terbagi otomatis menjadi tiga kelompok alokasi.'
+            },
+            'dividen-tot-operasional': {
+                judul: 'Penjelasan: Alokasi Cadangan Operasional CV (20%)',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Cadangan Operasional = 20% × Laba Bersih Proyek Lunas (Setelah Pajak 11%)',
+                ket: 'Dana ditahan perusahaan sebesar 20% yang tidak ditarik individu sekutu, melainkan tetap tinggal di kas CV untuk membiayai operasional rutin kantor, pembelian aset/inventaris, persediaan, dan dana darurat perusahaan.'
+            },
+            'dividen-tot-pasif': {
+                judul: 'Penjelasan: Total Alokasi Dividen Sekutu Pasif (30%)',
+                warna: '#0284C7', bgSoft: '#EFF6FF',
+                rumus: 'Pool Sekutu Pasif = 30% × Laba Bersih Proyek Lunas (dibagi lagi sesuai % internal tiap sekutu pasif)',
+                ket: 'Hak bagi hasil untuk pemegang saham/investor pasif (30% dari laba bersih proyek lunas). Porsi per orang ditentukan oleh persentase internal di master data Sekutu Pasif (total wajib 100%).'
+            },
+            'dividen-tot-aktif': {
+                judul: 'Penjelasan: Total Alokasi Dividen Sekutu Aktif (50%)',
+                warna: '#7C3AED', bgSoft: '#F5F3FF',
+                rumus: 'Pool Sekutu Aktif = 50% × Laba Bersih Proyek Lunas (dibagi lagi sesuai % internal tiap sekutu aktif)',
+                ket: 'Hak bagi hasil untuk pengelola/pelaksana operasional CV (50% dari laba bersih proyek lunas). Jika satu orang terdaftar sebagai Pasif dan Aktif sekaligus, haknya otomatis digabung di Rekapitulasi.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: bacaTeksElem('dividen-count-proyek'),
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Laba Bersih Didistribusikan (100%)', val: totSemua, bold: true, color: '#2563EB', highlight: cardId === 'dividen-tot-semua' },
+                { label: '• Cadangan Operasional CV (20%)', val: totOp, color: '#059669', highlight: cardId === 'dividen-tot-operasional' },
+                { label: `• Sekutu Pasif (30%) — ${bacaTeksElem('dividen-count-pasif')}`, val: totPasif, color: '#0284C7', highlight: cardId === 'dividen-tot-pasif' },
+                { label: `• Sekutu Aktif (50%) — ${bacaTeksElem('dividen-count-aktif')}`, val: totAktif, color: '#7C3AED', highlight: cardId === 'dividen-tot-aktif' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Riwayat Penarikan Dividen →', menu: 'm13-penarikandividen' },
+                { label: 'Master Sekutu Pasif →', menu: 'm2-sekutupasif' },
+                { label: 'Master Sekutu Aktif →', menu: 'm2-sekutuaktif' }
+            ]
+        };
+    }
+
+    // 9. MENU RIWAYAT PENARIKAN DIVIDEN (m13-penarikandividen)
+    else if (['penarikan-tot-ditarik', 'penarikan-tot-hak', 'penarikan-sisa-saldo'].includes(cardId)) {
+        const ditarikT = bacaTeksElem('penarikan-tot-ditarik');
+        const hakT = bacaTeksElem('penarikan-tot-hak');
+        const sisaT = bacaTeksElem('penarikan-sisa-saldo');
+        const pendingVal = (dataPenarikanRingkasanCache && dataPenarikanRingkasanCache.totalPending) ? num(dataPenarikanRingkasanCache.totalPending) : 0;
+
+        const mapMeta = {
+            'penarikan-tot-ditarik': {
+                judul: 'Penjelasan: Total Dividen Sudah Dicairkan',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Jumlah seluruh pengajuan Penarikan Dividen berstatus "Dicairkan"',
+                ket: 'Total hak laba yang sudah benar-benar ditransfer/disalurkan kepada para sekutu dan otomatis tercatat sebagai kas keluar di Buku Arus Kas.'
+            },
+            'penarikan-tot-hak': {
+                judul: 'Penjelasan: Total Hak Dividen Sekutu (80% Pool)',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Total Hak Dividen Sekutu = Akumulasi bagi hasil Sekutu Pasif (30%) + Sekutu Aktif (50%)',
+                ket: 'Merupakan seluruh hak dividen milik individu sekutu yang diperoleh dari proyek-proyek lunas (tidak termasuk porsi 20% Cadangan Operasional CV).'
+            },
+            'penarikan-sisa-saldo': {
+                judul: 'Penjelasan: Sisa Hak Dividen Belum Ditarik',
+                warna: '#D97706', bgSoft: '#FFFBEB',
+                rumus: 'Sisa Hak Belum Ditarik = Total Hak Dividen Sekutu − Sudah Dicairkan − Menunggu Persetujuan',
+                ket: 'Menunjukkan saldo hak keuntungan sekutu yang masih tersimpan di kas perusahaan dan siap diajukan/dicairkan sewaktu-waktu.'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: bacaTeksElem('penarikan-sub-transaksi'),
+            rumus: m.rumus,
+            rincian: [
+                { label: 'Total Hak Dividen Sekutu (Pasif + Aktif)', val: hakT, bold: true, color: '#2563EB', highlight: cardId === 'penarikan-tot-hak' },
+                { label: 'Sudah Dicairkan / Ditarik', val: '− ' + ditarikT, color: '#059669', highlight: cardId === 'penarikan-tot-ditarik' },
+                { label: 'Pengajuan Menunggu Persetujuan', val: '− ' + formatRp(pendingVal) },
+                { label: 'Sisa Saldo Hak Belum Ditarik', val: sisaT, bold: true, color: '#D97706', highlight: cardId === 'penarikan-sisa-saldo' }
+            ],
+            penjelasan: m.ket,
+            links: [{ label: 'Buka Pembagian Dividen →', menu: 'm5-dividen' }]
+        };
+    }
+
+    // 10. MENU KEWAJIBAN PAJAK (m7-pajak)
+    else if (['pajak-tot-semua', 'pajak-tot-belum', 'pajak-tot-sudah'].includes(cardId)) {
+        const semuaT = bacaTeksElem('pajak-tot-semua');
+        const belumT = bacaTeksElem('pajak-tot-belum');
+        const sudahT = bacaTeksElem('pajak-tot-sudah');
+
+        const mapMeta = {
+            'pajak-tot-semua': {
+                judul: 'Penjelasan: Total Akumulasi Kewajiban Pajak',
+                warna: '#2563EB', bgSoft: '#EFF6FF',
+                rumus: 'Total Pajak = Pajak Belum Bayar + Pajak Sudah Dibayar (termasuk auto-pajak 11% dari laba proyek lunas)',
+                ket: 'Setiap proyek berstatus Lunas yang menghasilkan laba otomatis menghitung pajak 11% dari laba proyek (Kontrak − Belanja) dan mencatatnya di daftar pajak agar sinkron dengan dasar perhitungan dividen.'
+            },
+            'pajak-tot-belum': {
+                judul: 'Penjelasan: Pajak Belum Dibayar (Terutang)',
+                warna: '#D97706', bgSoft: '#FFFBEB',
+                rumus: 'Jumlah nominal catatan pajak yang belum berstatus "Lunas"',
+                ket: 'Merupakan kewajiban pajak yang masih harus disetorkan ke kas negara. Nilai ini otomatis mengurangi <strong>Estimasi Kas Bebas</strong> di Dashboard karena dananya sudah terikat untuk setor pajak.'
+            },
+            'pajak-tot-sudah': {
+                judul: 'Penjelasan: Pajak Sudah Dibayar (Lunas)',
+                warna: '#059669', bgSoft: '#ECFDF5',
+                rumus: 'Jumlah nominal catatan pajak berstatus "Lunas"',
+                ket: 'Menunjukkan pajak yang telah disetor/dilunasi oleh perusahaan (sehingga mengurangi Saldo Kas Bersih saat pembayaran dicatat ke Arus Kas).'
+            }
+        };
+        const m = mapMeta[cardId];
+        cfg = {
+            judul: m.judul, warna: m.warna, bgSoft: m.bgSoft,
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('pajak-tot-count')} • ${bacaTeksElem('pajak-belum-count')}`,
+            rumus: m.rumus,
+            rincian: [
+                { label: `Total Akumulasi Pajak (${bacaTeksElem('pajak-tot-count')})`, val: semuaT, bold: true, color: '#2563EB', highlight: cardId === 'pajak-tot-semua' },
+                { label: `Belum Dibayar (${bacaTeksElem('pajak-belum-count')})`, val: belumT, color: '#D97706', highlight: cardId === 'pajak-tot-belum' },
+                { label: `Sudah Dibayar (${bacaTeksElem('pajak-sudah-count')})`, val: sudahT, color: '#059669', highlight: cardId === 'pajak-tot-sudah' }
+            ],
+            penjelasan: m.ket,
+            links: [
+                { label: 'Buka Dashboard →', menu: 'm1-dashboard' },
+                { label: 'Buka Buku Arus Kas →', menu: 'm4-aruskas' }
+            ]
+        };
+    }
+
+    // 11. MENU CONTROL USER (m11-user)
+    else if (['user-tot-semua', 'user-tot-pasif', 'user-tot-aktif', 'user-tot-admin'].includes(cardId)) {
+        const listU = Array.isArray(dataUserCache) ? dataUserCache : [];
+        const cntNonaktif = listU.filter(u => u.Status && u.Status !== 'Aktif').length;
+        const cntBiasa = listU.filter(u => u.Role !== 'Admin Utama' && u.Role !== 'User Admin').length;
+        cfg = {
+            judul: 'Penjelasan: Ringkasan Akun Pengguna & Mitra Sekutu',
+            warna: '#2563EB', bgSoft: '#EFF6FF',
+            nilaiUtama: nilaiTampil,
+            subUtama: `${bacaTeksElem('user-tot-semua')} • ${bacaTeksElem('user-tot-aktif-count')}`,
+            rumus: 'Data terintegrasi antara akun login (Pengguna) dengan Master Sekutu Pasif & Aktif',
+            rincian: [
+                { label: 'Total Akun Terdaftar', val: bacaTeksElem('user-tot-semua'), bold: true, highlight: cardId === 'user-tot-semua' },
+                { label: 'Akun Aktif / Nonaktif', val: `${bacaTeksElem('user-tot-aktif-count')} / ${cntNonaktif} Nonaktif` },
+                { label: 'User Admin (Akses Penuh)', val: bacaTeksElem('user-tot-admin'), color: '#059669', highlight: cardId === 'user-tot-admin' },
+                { label: 'User Biasa (Lihat & Profil)', val: `${cntBiasa} User` },
+                { label: 'Terdaftar sebagai Sekutu Pasif (30%)', val: bacaTeksElem('user-tot-pasif'), color: '#0284C7', highlight: cardId === 'user-tot-pasif' },
+                { label: 'Terdaftar sebagai Sekutu Aktif (50%)', val: bacaTeksElem('user-tot-aktif'), color: '#7C3AED', highlight: cardId === 'user-tot-aktif' }
+            ],
+            penjelasan: 'Satu akun pengguna dapat memiliki peran kemitraan ganda (Sekutu Pasif sekaligus Sekutu Aktif), sehingga saat perhitungan dividen otomatis digabung dalam satu baris penerima.',
+            links: [
+                { label: 'Master Sekutu Pasif →', menu: 'm2-sekutupasif' },
+                { label: 'Master Sekutu Aktif →', menu: 'm2-sekutuaktif' }
+            ]
+        };
+    }
+
+    // 12. MENU PROFIL SAYA (m12-profil)
+    else if (['profil-saldo-dividen', 'profil-total-hak-dividen', 'profil-total-diambil-dividen'].includes(cardId)) {
+        const saldoP = bacaTeksElem('profil-saldo-dividen');
+        const hakP = bacaTeksElem('profil-total-hak-dividen');
+        const diambilP = bacaTeksElem('profil-total-diambil-dividen');
+        cfg = {
+            judul: 'Penjelasan: Ringkasan Hak Dividen Pribadi Anda',
+            warna: '#15803D', bgSoft: '#ECFDF5',
+            nilaiUtama: nilaiTampil,
+            subUtama: bacaTeksElem('profil-info-porsi-efektif'),
+            rumus: 'Sisa Saldo Bisa Ditarik = Total Hak Dividen Diperoleh − Total Dividen Sudah Dicairkan − Pengajuan Pending',
+            rincian: [
+                { label: 'Total Hak Dividen Diperoleh', val: hakP, bold: true, color: '#1D4ED8', highlight: cardId === 'profil-total-hak-dividen' },
+                { label: 'Total Dividen Sudah Dicairkan', val: '− ' + diambilP, color: '#334155', highlight: cardId === 'profil-total-diambil-dividen' },
+                { label: 'Sisa Saldo Dividen Bisa Ditarik', val: saldoP, bold: true, color: '#15803D', highlight: cardId === 'profil-saldo-dividen' }
+            ],
+            penjelasan: 'Menampilkan hak bagi hasil pribadi Anda berdasarkan porsi efektif pada proyek-proyek CV yang sudah berstatus Lunas. Jika status Anda bukan sekutu (staf operasional), nilai saldo dividen adalah Rp 0.',
+            links: [{ label: 'Riwayat Penarikan Dividen →', menu: 'm13-penarikandividen' }]
+        };
+    }
+
+    // 13. MENU ANALISA AI (m17-ai)
+    else if (['ai-kpi-saldo', 'ai-kpi-laba', 'ai-kpi-aset', 'ai-kpi-kewajiban'].includes(cardId)) {
+        const rAi = (typeof aiLastReport !== 'undefined' && aiLastReport && aiLastReport.angkaRingkasan) ? aiLastReport.angkaRingkasan : {};
+        cfg = {
+            judul: 'Penjelasan: Ringkasan KPI Laporan Keuangan AI',
+            warna: '#2563EB', bgSoft: '#EFF6FF',
+            nilaiUtama: nilaiTampil,
+            subUtama: (typeof aiLastReport !== 'undefined' && aiLastReport && aiLastReport.periodeLabel) ? aiLastReport.periodeLabel : 'Ringkasan Data Keuangan Riil',
+            rumus: 'Angka dihitung langsung oleh server Google Apps Script dari database CV sebelum dianalisa oleh Gemini AI',
+            rincian: [
+                { label: 'Saldo Kas Keseluruhan', val: bacaTeksElem('ai-kpi-saldo'), color: '#2563EB', highlight: cardId === 'ai-kpi-saldo' },
+                { label: 'Laba Bersih Proyek Lunas (Setelah Pajak)', val: bacaTeksElem('ai-kpi-laba'), color: '#059669', highlight: cardId === 'ai-kpi-laba' },
+                { label: 'Total Aset & Persediaan', val: bacaTeksElem('ai-kpi-aset'), highlight: cardId === 'ai-kpi-aset' },
+                { label: 'Piutang Invoice & Pajak Belum Bayar', val: bacaTeksElem('ai-kpi-kewajiban'), color: '#DC2626', highlight: cardId === 'ai-kpi-kewajiban' },
+                { label: '• Detail Piutang Belum Lunas', val: formatRp(rAi.totalPiutangBelumLunas || 0) },
+                { label: '• Detail Pajak Belum Bayar', val: formatRp(rAi.pajakBelumBayar || 0) }
+            ],
+            penjelasan: 'Keempat angka ini adalah angka riil dari spreadsheet yang menjadi sumber fakta utama bagi Gemini AI saat menyusun laporan, agar AI tidak mengarang angka di luar data perusahaan.',
+            links: [{ label: 'Buka Dashboard →', menu: 'm1-dashboard' }]
+        };
+    }
+
+    // 14. MENU LOG AKTIVITAS (m18-log)
+    else if (['log-tot-semua', 'log-tot-hari-ini', 'log-tot-mutasi', 'log-tot-keamanan'].includes(cardId)) {
+        const listL = Array.isArray(dataLogAktivitasCache) ? dataLogAktivitasCache : [];
+        const cntGagal = listL.filter(x => String(x.Status || '') === 'Gagal').length;
+        cfg = {
+            judul: 'Penjelasan: Statistik Log Aktivitas Sistem',
+            warna: '#2563EB', bgSoft: '#EFF6FF',
+            nilaiUtama: nilaiTampil,
+            subUtama: `Total ${bacaTeksElem('log-tot-semua')} Aktivitas Tercatat`,
+            rumus: 'Direkam otomatis di sheet LogAktivitas setiap terjadi mutasi data, autentikasi, AI, navigasi, export & cetak',
+            rincian: [
+                { label: 'Total Log Tercatat', val: bacaTeksElem('log-tot-semua'), bold: true, color: '#2563EB', highlight: cardId === 'log-tot-semua' },
+                { label: 'Aktivitas Hari Ini', val: bacaTeksElem('log-tot-hari-ini'), color: '#059669', highlight: cardId === 'log-tot-hari-ini' },
+                { label: 'Mutasi Data (TAMBAH / UBAH / HAPUS)', val: bacaTeksElem('log-tot-mutasi'), color: '#D97706', highlight: cardId === 'log-tot-mutasi' },
+                { label: 'Keamanan & Akses (LOGIN / LOGOUT)', val: bacaTeksElem('log-tot-keamanan'), color: '#7C3AED', highlight: cardId === 'log-tot-keamanan' },
+                { label: 'Aktivitas Status Gagal / Ditolak', val: `${cntGagal} Kejadian`, color: cntGagal > 0 ? '#DC2626' : '#059669' }
+            ],
+            penjelasan: 'Anda dapat mengklik ikon mata (Detail) pada baris tabel mana saja di bawah untuk melihat kolom yang berubah (Sebelum vs Sesudah) beserta data lengkapnya.',
+            links: []
+        };
+    }
+
+    if (cfg) tampilkanModalInfoKartu_(cfg);
+}
+
+const DAFTAR_ID_KARTU_MENU_KLIK = [
+    'ops-tot-pengeluaran', 'ops-tot-kantor', 'ops-tot-admin', 'ops-rata-bulanan',
+    'proyek-tot-penerimaan', 'proyek-tot-pengeluaran', 'proyek-sisa-kas',
+    'kas-tot-masuk', 'kas-tot-keluar', 'kas-tot-proyek', 'kas-saldo-bersih',
+    'invoice-tot-tagihan', 'invoice-tot-lunas', 'invoice-tot-piutang',
+    'aset-tot-unit', 'aset-tot-nilai', 'aset-tot-baik', 'aset-tot-rusak',
+    'persediaan-tot-jenis', 'persediaan-tot-nilai', 'persediaan-tot-tersedia', 'persediaan-tot-kritis',
+    'modal-tot-setor', 'modal-tot-tarik', 'modal-saldo-bersih',
+    'dividen-tot-semua', 'dividen-tot-operasional', 'dividen-tot-pasif', 'dividen-tot-aktif',
+    'penarikan-tot-ditarik', 'penarikan-tot-hak', 'penarikan-sisa-saldo',
+    'pajak-tot-semua', 'pajak-tot-belum', 'pajak-tot-sudah',
+    'user-tot-semua', 'user-tot-pasif', 'user-tot-aktif', 'user-tot-admin',
+    'profil-saldo-dividen', 'profil-total-hak-dividen', 'profil-total-diambil-dividen',
+    'ai-kpi-saldo', 'ai-kpi-laba', 'ai-kpi-aset', 'ai-kpi-kewajiban',
+    'log-tot-semua', 'log-tot-hari-ini', 'log-tot-mutasi', 'log-tot-keamanan'
+];
+
+function inisialisasiKartuKlikSemuaMenu() {
+    DAFTAR_ID_KARTU_MENU_KLIK.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const card = el.closest('.radesign-card') || el.closest('.kartu:not(#profil-dividen-card)') || el.closest('.grid > div');
+        if (!card || card.getAttribute('data-info-bound') === '1' || card.hasAttribute('onclick')) return;
+
+        card.classList.add('radesign-card-clickable');
+        card.setAttribute('data-info-bound', '1');
+        if (!card.getAttribute('title')) {
+            card.setAttribute('title', 'Klik untuk melihat rincian & penjelasan');
+        }
+        card.addEventListener('click', () => bukaInfoKartuMenu(id));
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inisialisasiKartuKlikSemuaMenu);
+} else {
+    inisialisasiKartuKlikSemuaMenu();
 }
 
 async function prosesSinkronDatabase() {
@@ -1018,12 +1990,14 @@ async function bukaDetailProyek(idProyek) {
     }
 }
 
-async function muatOpsiPersediaanBelanja() {
+async function muatOpsiPersediaanBelanja(force = false) {
     const sel = document.getElementById('belanja-pilih-persediaan');
     if (!sel) return;
     try {
-        if (!dataPersediaanCache || dataPersediaanCache.length === 0) {
+        const perluFetch = force || (typeof lastPersediaanFetchTime !== 'undefined' && lastPersediaanFetchTime === 0) || !dataPersediaanCache || dataPersediaanCache.length === 0;
+        if (perluFetch) {
             const res = await panggil('getPersediaan', state.token);
+            if (typeof lastPersediaanFetchTime !== 'undefined') lastPersediaanFetchTime = Date.now();
             dataPersediaanCache = urutkanDataTerbaru(Array.isArray(res) ? res : [], 'TanggalMasuk');
         }
         sel.innerHTML = '<option value="">-- Pilih Barang dari Gudang Persediaan --</option>';
@@ -1086,7 +2060,7 @@ function pilihBarangPersediaanBelanja() {
     }
 
     if (inputHarga) {
-        inputHarga.value = harga;
+        inputHarga.value = typeof formatAngkaInput === 'function' ? formatAngkaInput(harga) : harga;
         inputHarga.readOnly = true;
     }
     if (inputKet && (!inputKet.value || inputKet.value.trim() === '')) {
@@ -1110,7 +2084,9 @@ function hitungTotalBelanjaProyek() {
     const elNom = document.getElementById('belanja-nominal');
     if (elNom) {
         if (total > 0) {
-            elNom.value = Number.isInteger(total) ? total : total.toFixed(2).replace(/\.?0+$/, '');
+            elNom.value = typeof formatAngkaInput === 'function'
+                ? formatAngkaInput(total)
+                : (Number.isInteger(total) ? total : total.toFixed(2).replace(/\.?0+$/, ''));
         }
     }
 }
@@ -1304,10 +2280,13 @@ async function simpanBelanjaHarianProyek(e) {
 
         tampilToast(isAmbilPersediaan ? 'Barang berhasil diambil dari persediaan (stok terpotong, tanpa arus kas)' : 'Belanja khusus proyek berhasil dicatat', 'sukses');
 
-        // Segarkan data proyek, arus kas, dashboard, dan modul terkait
+        // Segarkan data proyek, persediaan, arus kas, dashboard, dan modul terkait
         await muatProyek(true);
         if (typeof segarkanSemuaCacheDanTampilan === 'function') {
             segarkanSemuaCacheDanTampilan('BelanjaProyek');
+        }
+        if (isAmbilPersediaan && typeof muatPersediaan === 'function') {
+            muatPersediaan(true);
         }
     } catch (err) {
     } finally {
@@ -1404,8 +2383,10 @@ function aturFotoProyekForm(fotoData) {
     const previewImg = document.getElementById('proyek-foto-preview-img');
     const uploadPrompt = document.getElementById('proyek-foto-upload-prompt');
     const fileInput = document.getElementById('proyek-foto-file');
+    const kameraInput = document.getElementById('proyek-foto-kamera');
 
     if (fileInput) fileInput.value = '';
+    if (kameraInput) kameraInput.value = '';
     if (hiddenInput) hiddenInput.value = fotoData || '';
     if (urlInput) urlInput.value = (fotoData && fotoData.startsWith('http')) ? fotoData : '';
 

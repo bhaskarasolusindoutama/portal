@@ -276,6 +276,7 @@ async function muatWebForm(force = false) {
     const now = Date.now();
     if (!force && dataWebCache && (now - lastWebFetchTime < 60000)) {
         isiFormWeb_(dataWebCache);
+        if (isAdmin()) muatKonfigurasiWA_();
         return;
     }
     try {
@@ -283,7 +284,103 @@ async function muatWebForm(force = false) {
         lastWebFetchTime = Date.now();
         dataWebCache = data;
         isiFormWeb_(data);
+        if (isAdmin()) muatKonfigurasiWA_();
     } catch(e) {}
+}
+
+function ubahProviderWA() {
+    const prov = document.getElementById('wa-notif-provider')?.value || 'fonnte';
+    const wrapUrl = document.getElementById('wrap-wa-notif-url');
+    if (wrapUrl) {
+        if (prov === 'fonnte') wrapUrl.classList.add('sembunyi');
+        else wrapUrl.classList.remove('sembunyi');
+    }
+}
+
+async function muatKonfigurasiWA_() {
+    try {
+        const cfg = await panggil('getKonfigurasiWA', state.token);
+        if (!cfg) return;
+        const elAktif = document.getElementById('wa-notif-aktif');
+        const elTarget = document.getElementById('wa-notif-target');
+        const elProv = document.getElementById('wa-notif-provider');
+        const elUrl = document.getElementById('wa-notif-url');
+        const elToken = document.getElementById('wa-notif-token');
+        const elTokenInfo = document.getElementById('wa-notif-token-info');
+        const elBadge = document.getElementById('wa-notif-badge');
+
+        if (elAktif) elAktif.checked = cfg.aktif !== false;
+        if (elTarget) elTarget.value = cfg.target || '';
+        if (elProv) elProv.value = cfg.provider || 'fonnte';
+        if (elUrl) elUrl.value = cfg.webhookUrl || '';
+        if (elToken) {
+            elToken.value = '';
+            elToken.placeholder = cfg.hasToken ? ('Token tersimpan: ' + cfg.maskedToken) : 'Masukkan token gateway WA...';
+        }
+        if (elTokenInfo) {
+            elTokenInfo.textContent = cfg.hasToken
+                ? 'Token aktif (' + cfg.maskedToken + '). Kosongkan jika tidak ingin mengubah token.'
+                : 'Belum ada token tersimpan. Diperlukan untuk kirim otomatis tanpa klik manual.';
+        }
+        if (elBadge) {
+            if (!cfg.aktif) {
+                elBadge.className = 'badge badge-amber-soft';
+                elBadge.textContent = 'Nonaktif';
+            } else if ((cfg.hasToken || cfg.provider === 'custom') && cfg.target) {
+                elBadge.className = 'badge badge-sukses';
+                elBadge.textContent = 'Siap Kirim Otomatis';
+            } else {
+                elBadge.className = 'badge badge-light';
+                elBadge.textContent = 'Belum Lengkap';
+            }
+        }
+        ubahProviderWA();
+    } catch (e) {}
+}
+
+async function simpanKonfigurasiWADariTampilan() {
+    if (!isAdmin()) {
+        tampilToast('Akses ditolak: Hanya User Admin yang berhak mengubah pengaturan WhatsApp.', 'error');
+        return;
+    }
+    const btn = document.getElementById('btn-simpan-wa');
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    try {
+        await panggil('simpanKonfigurasiWA', state.token, {
+            aktif: Boolean(document.getElementById('wa-notif-aktif')?.checked),
+            target: document.getElementById('wa-notif-target')?.value.trim() || '',
+            provider: document.getElementById('wa-notif-provider')?.value || 'fonnte',
+            webhookUrl: document.getElementById('wa-notif-url')?.value.trim() || '',
+            apiToken: document.getElementById('wa-notif-token')?.value.trim() || ''
+        });
+        tampilToast('Pengaturan notifikasi WhatsApp berhasil disimpan!', 'sukses');
+        await muatKonfigurasiWA_();
+    } catch (err) {
+        tampilToast(err.message || 'Gagal menyimpan pengaturan WhatsApp', 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Pengaturan WA'; }
+    }
+}
+
+async function tesNotifikasiWADariTampilan() {
+    if (!isAdmin()) return;
+    const btn = document.getElementById('btn-tes-wa');
+    if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+    try {
+        const res = await panggil('tesKirimNotifikasiWA', state.token);
+        if (res && res.terkirim) {
+            tampilToast('Pesan tes WhatsApp berhasil dikirim ke ' + (res.target || 'Admin') + '!', 'sukses');
+        } else if (res && res.waUrl) {
+            tampilToast(res.alasan || 'Token gateway belum diisi. Membuka tautan WhatsApp manual...', 'info');
+            window.open(res.waUrl, '_blank', 'noopener');
+        } else {
+            tampilToast((res && res.alasan) || 'Gagal mengirim pesan tes WhatsApp.', 'error');
+        }
+    } catch (err) {
+        tampilToast(err.message || 'Gagal menjalankan tes kirim WhatsApp', 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Tes Kirim WhatsApp'; }
+    }
 }
 
 function isiFormWeb_(data) {
@@ -544,7 +641,7 @@ async function simpanDataAset(e) {
 
     try {
         const res = await panggil('simpanAset', state.token, payload);
-        tampilToast('Data aset berhasil disimpan', 'sukses');
+        tampilToast(payload.HargaPerolehan > 0 ? 'Data aset berhasil disimpan & tersinkron ke Arus Kas' : 'Data aset berhasil disimpan', 'sukses');
         tutupModal('modal-aset');
 
         await muatAset(true);
@@ -562,21 +659,30 @@ async function simpanDataAset(e) {
 
 // ===== BLOK: M14_PERSEDIAAN =====
 // dataPersediaanCache declared in ScriptCore
+let dataMutasiPersediaanCache = [];
 let lastPersediaanFetchTime = 0;
 async function muatPersediaan(force = false) {
     const tbody = document.getElementById('tbody-persediaan');
+    const tbodyMutasi = document.getElementById('tbody-mutasi-persediaan');
     const now = Date.now();
     if (!force && dataPersediaanCache && dataPersediaanCache.length > 0) {
         renderTabelPersediaan(dataPersediaanCache);
+        renderTabelMutasiPersediaan(dataMutasiPersediaanCache);
         if (now - lastPersediaanFetchTime < 60000) return;
     } else {
         if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="text-center py-4">Memuat data persediaan...</td></tr>';
+        if (tbodyMutasi) tbodyMutasi.innerHTML = '<tr><td colspan="6" class="text-center py-4">Memuat mutasi barang persediaan...</td></tr>';
     }
     try {
-        const res = await panggil('getPersediaan', state.token);
+        const [res, resMutasi] = await Promise.all([
+            panggil('getPersediaan', state.token),
+            panggil('getMutasiPersediaan', state.token).catch(() => [])
+        ]);
         lastPersediaanFetchTime = Date.now();
         dataPersediaanCache = urutkanDataTerbaru(Array.isArray(res) ? res : [], 'TanggalMasuk');
+        dataMutasiPersediaanCache = urutkanDataTerbaru(Array.isArray(resMutasi) ? resMutasi : [], 'Tanggal');
         renderTabelPersediaan(dataPersediaanCache);
+        renderTabelMutasiPersediaan(dataMutasiPersediaanCache);
     } catch (e) {
         console.error("Gagal muat persediaan:", e);
         const errMsg = (e && e.message) ? e.message : (typeof e === 'string' ? e : 'Terjadi kendala jaringan/server');
@@ -584,7 +690,73 @@ async function muatPersediaan(force = false) {
             if (tbody) tbody.innerHTML = `<tr><td colspan="12" class="text-center py-4 text-bahaya">Gagal memuat daftar persediaan (${esc(errMsg)})</td></tr>`;
             tampilToast("Gagal memuat daftar persediaan: " + errMsg, "error");
         }
+        if (tbodyMutasi && (!dataMutasiPersediaanCache || dataMutasiPersediaanCache.length === 0)) {
+            tbodyMutasi.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-bahaya">Gagal memuat mutasi persediaan (${esc(errMsg)})</td></tr>`;
+        }
     }
+}
+
+function renderTabelMutasiPersediaan(data) {
+    const list = data || [];
+    const tbody = document.getElementById('tbody-mutasi-persediaan');
+    if (!tbody) return;
+
+    if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-redup p-4">Belum ada riwayat mutasi barang masuk atau keluar.</td></tr>';
+        perbaruiPagingTabel('tabel-mutasi-persediaan');
+        return;
+    }
+
+    tbody.innerHTML = list.map(m => {
+        const isKeluar = String(m.StatusMutasi || '').toLowerCase() === 'keluar';
+        const badgeClass = isKeluar ? 'badge-red-soft' : 'badge-sukses';
+        const statusText = isKeluar ? 'Keluar' : 'Masuk';
+        const tanda = isKeluar ? '-' : '+';
+        const warnaQty = isKeluar ? '#DC2626' : '#059669';
+        const qty = Number(m.Jumlah) || 0;
+        const nom = Number(m.Nominal) || 0;
+        const proyekBadge = m.NamaProyek
+            ? `<div class="mb-1"><span class="badge" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-size: 11px;">🏗️ ${esc(m.NamaProyek)}</span></div>`
+            : '';
+        const ketText = m.Keterangan ? `<span class="text-xs text-redup">${esc(m.Keterangan)}</span>` : (!m.NamaProyek ? '<span class="text-xs text-redup">-</span>' : '');
+
+        return `
+            <tr>
+                <td data-label="Tanggal" style="white-space: nowrap;">${m.Tanggal ? formatTglIndo(m.Tanggal) : '-'}</td>
+                <td data-label="Nama Barang">
+                    <div class="font-bold">${esc(m.NamaBarang || '-')}</div>
+                    <div class="text-xs text-redup">${esc(m.KodeBarang || '-')}</div>
+                </td>
+                <td data-label="Jumlah" class="text-center font-bold" style="color: ${warnaQty}; white-space: nowrap;">
+                    ${tanda}${qty} <small class="text-redup">${esc(m.Satuan || 'Unit')}</small>
+                </td>
+                <td data-label="Nominal" class="text-right font-bold" style="white-space: nowrap;">${formatRp(nom)}</td>
+                <td data-label="Status" class="text-center"><span class="badge ${badgeClass}">${statusText}</span></td>
+                <td data-label="Keterangan / Proyek" style="max-width: 280px; word-break: break-word;">
+                    ${proyekBadge}${ketText}
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    perbaruiPagingTabel('tabel-mutasi-persediaan');
+}
+
+function saringMutasiPersediaan() {
+    const q = (document.getElementById('cari-mutasi-persediaan')?.value || '').toLowerCase().trim();
+    const stat = (document.getElementById('filter-status-mutasi-persediaan')?.value || '').trim();
+
+    const hasil = (dataMutasiPersediaanCache || []).filter(m => {
+        const cocokTeks = !q ||
+            String(m.NamaBarang || '').toLowerCase().includes(q) ||
+            String(m.KodeBarang || '').toLowerCase().includes(q) ||
+            String(m.NamaProyek || '').toLowerCase().includes(q) ||
+            String(m.Keterangan || '').toLowerCase().includes(q);
+        const cocokStat = !stat || String(m.StatusMutasi || '') === stat;
+        return cocokTeks && cocokStat;
+    });
+
+    renderTabelMutasiPersediaan(hasil);
 }
 
 function renderTabelPersediaan(data) {
@@ -712,14 +884,35 @@ function buatKodePersediaanOtomatis() {
     return `STK-${thn}-${String(maxNo + 1).padStart(3, '0')}`;
 }
 
-function hitungTotalNilaiPersediaan() {
-    const jml = parseNominal(document.getElementById('persediaan-jumlah')?.value);
+function ubahStatusPersediaan() {
+    const elStatus = document.getElementById('persediaan-status');
+    const elJml = document.getElementById('persediaan-jumlah');
+    if (!elStatus || !elJml) return;
+    if (elStatus.value === 'Habis') {
+        elJml.value = '0';
+        hitungTotalNilaiPersediaan(true);
+    }
+}
+
+function hitungTotalNilaiPersediaan(skipStatusSync = false) {
+    const jml = Math.max(0, parseNominal(document.getElementById('persediaan-jumlah')?.value));
     const harga = parseNominal(document.getElementById('persediaan-harga')?.value);
-    const total = jml * harga;
+    const total = jml <= 0 ? 0 : jml * harga;
     const elTampil = document.getElementById('persediaan-total-tampil');
     const elVal = document.getElementById('persediaan-total');
     if (elTampil) elTampil.textContent = formatRp(total);
     if (elVal) elVal.value = total;
+
+    if (!skipStatusSync) {
+        const elStatus = document.getElementById('persediaan-status');
+        if (elStatus) {
+            if (jml <= 0) {
+                elStatus.value = 'Habis';
+            } else if (elStatus.value === 'Habis') {
+                elStatus.value = jml <= 3 ? 'Menipis' : 'Tersedia';
+            }
+        }
+    }
 }
 
 function bukaFormPersediaan(data = null) {
@@ -740,7 +933,7 @@ function bukaFormPersediaan(data = null) {
         document.getElementById('persediaan-nama').value = data.NamaBarang || '';
         document.getElementById('persediaan-kategori').value = data.KategoriPersediaan || 'Material Proyek';
         document.getElementById('persediaan-tgl').value = data.TanggalMasuk ? data.TanggalMasuk.substring(0, 10) : tglDefault;
-        document.getElementById('persediaan-jumlah').value = Number(data.Jumlah) || 1;
+        document.getElementById('persediaan-jumlah').value = (data.Jumlah !== undefined && data.Jumlah !== null && data.Jumlah !== '') ? (Number(data.Jumlah) || 0) : 0;
         document.getElementById('persediaan-satuan').value = data.Satuan || 'Unit';
         document.getElementById('persediaan-harga').value = Number(data.HargaSatuan) || 0;
         document.getElementById('persediaan-status').value = data.StatusStok || 'Tersedia';
@@ -776,9 +969,16 @@ async function simpanDataPersediaan(e) {
         btn.textContent = 'Menyimpan...';
     }
 
-    const jml = parseNominal(document.getElementById('persediaan-jumlah').value) || 1;
+    let statusStok = document.getElementById('persediaan-status').value;
+    let jml = Math.max(0, parseNominal(document.getElementById('persediaan-jumlah').value));
+    if (statusStok === 'Habis') {
+        jml = 0;
+    } else if (jml <= 0) {
+        jml = 0;
+        statusStok = 'Habis';
+    }
     const harga = parseNominal(document.getElementById('persediaan-harga').value);
-    const total = jml * harga;
+    const total = jml <= 0 ? 0 : jml * harga;
 
     const payload = {
         ID: document.getElementById('persediaan-id').value,
@@ -790,7 +990,7 @@ async function simpanDataPersediaan(e) {
         Satuan: document.getElementById('persediaan-satuan').value.trim() || 'Unit',
         HargaSatuan: harga,
         TotalNilai: total,
-        StatusStok: document.getElementById('persediaan-status').value,
+        StatusStok: statusStok,
         Lokasi: document.getElementById('persediaan-lokasi').value.trim(),
         PenanggungJawab: document.getElementById('persediaan-pic').value.trim(),
         Keterangan: document.getElementById('persediaan-ket').value.trim()
@@ -920,7 +1120,10 @@ function renderTabelUser(data) {
                     <div class="user-avatar-initial" style="width:28px; height:28px; font-size:12px; border-radius:50%; background:#2563EB; color:#fff; display:flex; align-items:center; justify-content:center;">${initial}</div>
                     <div>
                         <div class="font-bold text-utama">${esc(u.Username)}</div>
-                        ${isCurrent ? '<span class="badge badge-sukses text-xs" style="font-size:10px;">Akun Anda</span>' : ''}
+                        <div class="flex-center gap-1" style="justify-content:flex-start; flex-wrap:wrap; margin-top:2px;">
+                            ${isCurrent ? '<span class="badge badge-sukses text-xs" style="font-size:10px;">Akun Anda</span>' : ''}
+                            ${u.IsOnline ? '<span class="badge badge-sukses text-xs" style="font-size:10px;">● Sedang Login</span>' : ''}
+                        </div>
                     </div>
                 </div>
             </td>
@@ -935,6 +1138,11 @@ function renderTabelUser(data) {
             </td>
             <td data-label="Aksi" class="admin-only text-right">
                 <div class="tabel-aksi">
+                    ${(u.IsOnline && !isCurrent) ? `
+                    <button type="button" class="btn-aksi-tabel" style="background:#FEF3C7; color:#B45309; border-color:#FDE68A;" onclick='konfirmasiPaksaLogoutUser(${JSON.stringify(String(u.ID || ""))}, ${JSON.stringify(String(u.Username || ""))})' title="Reset Sesi / Paksa Logout" aria-label="Reset Sesi / Paksa Logout">
+                        <svg><use href="#icon-logout"></use></svg>
+                    </button>
+                    ` : ''}
                     <button type="button" class="btn-aksi-tabel btn-aksi-edit" onclick='bukaFormUser(${JSON.stringify(u).replace(/'/g, "&#39;")})' title="Ubah Pengguna" aria-label="Ubah Pengguna">
                         <svg><use href="#icon-edit"></use></svg>
                     </button>
@@ -1061,5 +1269,238 @@ async function simpanDataUser(e) {
         btn.textContent = 'Simpan Pengguna';
     }
 }
+
+function konfirmasiPaksaLogoutUser(userId, username) {
+    if (!isAdmin()) {
+        tampilToast('Akses ditolak: Hanya User Admin yang dapat mereset sesi pengguna.', 'error');
+        return;
+    }
+    bukaKonfirmasiKustom({
+        judul: 'Reset Sesi / Paksa Logout',
+        pesan: `Apakah Anda yakin ingin mereset sesi login aktif milik "${username}"? Akun tersebut akan langsung keluar dan dapat login kembali dari perangkat baru.`,
+        tipe: 'bahaya',
+        teksYa: 'Ya, Reset Sesi',
+        aksiYa: async () => {
+            try {
+                await panggil('paksaLogoutUser', state.token, userId);
+                tampilToast(`Sesi akun "${username}" berhasil direset.`, 'sukses');
+                await muatUserControl(true);
+            } catch (err) {
+                console.error('Gagal paksa logout user:', err);
+            }
+        }
+    });
+}
 // ===== AKHIR BLOK: M11_USER_CONTROL =====
+
+// ===== BLOK: M18_LOG_AKTIVITAS =====
+let lastLogFetchTime = 0;
+
+async function muatLogAktivitas(force = false) {
+    if (!isAdmin()) {
+        tampilToast('Akses ditolak: Log Aktivitas hanya dapat diakses oleh User Admin.', 'error');
+        bukaMenu('m1-dashboard');
+        return;
+    }
+    const tbody = document.getElementById('tbody-log');
+    if (!tbody) return;
+
+    const now = Date.now();
+    if (!force && Array.isArray(dataLogAktivitasCache) && dataLogAktivitasCache.length > 0) {
+        renderTabelLogAktivitas(dataLogAktivitasCache);
+        if (now - lastLogFetchTime < 15000) return;
+    } else {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Memuat log aktivitas sistem...</td></tr>';
+    }
+
+    try {
+        const res = await panggil('getLogAktivitas', state.token);
+        lastLogFetchTime = Date.now();
+        const daftar = (res && Array.isArray(res.daftar)) ? res.daftar : (Array.isArray(res) ? res : []);
+        dataLogAktivitasCache = daftar;
+
+        if (res && res.ringkasan) {
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('log-tot-semua', res.ringkasan.total || daftar.length || 0);
+            setTxt('log-tot-hari-ini', res.ringkasan.hariIni || 0);
+            setTxt('log-tot-mutasi', res.ringkasan.mutasiData || 0);
+            setTxt('log-tot-keamanan', res.ringkasan.keamanan || 0);
+        }
+        renderTabelLogAktivitas(dataLogAktivitasCache);
+    } catch (e) {
+        if (!dataLogAktivitasCache || dataLogAktivitasCache.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-bahaya">Gagal memuat log aktivitas</td></tr>';
+        }
+    }
+}
+
+function getBadgeAksiLog(aksi) {
+    const a = String(aksi || '').toUpperCase();
+    if (a === 'TAMBAH') return '<span class="badge badge-sukses">TAMBAH</span>';
+    if (a === 'UBAH') return '<span class="badge badge-biru">UBAH</span>';
+    if (a === 'HAPUS') return '<span class="badge badge-bahaya">HAPUS</span>';
+    if (a === 'LOGIN') return '<span class="badge badge-sukses">LOGIN</span>';
+    if (a === 'LOGIN_GAGAL') return '<span class="badge badge-bahaya">LOGIN_GAGAL</span>';
+    if (a === 'LOGOUT') return '<span class="badge bg-abu text-redup">LOGOUT</span>';
+    if (a === 'PAKSA_LOGOUT') return '<span class="badge badge-peringatan">PAKSA_LOGOUT</span>';
+    if (a === 'LIHAT_PROPOSAL') return '<span class="badge badge-biru">LIHAT_PROPOSAL</span>';
+    if (a === 'UNDUH_PROPOSAL') return '<span class="badge badge-sukses">UNDUH_PROPOSAL</span>';
+    if (a.startsWith('AI_')) return `<span class="badge" style="background:#EDE9FE; color:#7C3AED;">${esc(a)}</span>`;
+    if (a === 'EKSPOR_EXCEL' || a === 'CETAK_PDF') return `<span class="badge badge-peringatan">${esc(a)}</span>`;
+    return `<span class="badge bg-abu text-hitam">${esc(a || '-')}</span>`;
+}
+
+function renderTabelLogAktivitas(data) {
+    const tbody = document.getElementById('tbody-log');
+    if (!tbody) return;
+    if (!Array.isArray(data) || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-redup">Belum ada aktivitas yang tercatat.</td></tr>';
+        if (typeof perbaruiPagingTabel === 'function') perbaruiPagingTabel('tabel-log');
+        return;
+    }
+
+    tbody.innerHTML = data.map(l => {
+        const waktu = esc(l.Waktu || l.Dibuat || '-');
+        const st = String(l.Status || 'Berhasil');
+        const badgeSt = st === 'Gagal'
+            ? '<span class="badge badge-bahaya">Gagal</span>'
+            : '<span class="badge badge-sukses">Berhasil</span>';
+        return `
+        <tr>
+            <td data-label="Waktu" class="text-xs font-bold" style="white-space: nowrap;">${waktu}</td>
+            <td data-label="Pengguna & Role">
+                <div class="font-bold text-sm">${esc(l.NamaPengguna || l.Username || '-')}</div>
+                <div class="text-xs text-redup">@${esc(l.Username || '-')} &bull; ${esc(l.Role || '-')}</div>
+            </td>
+            <td data-label="Modul"><span class="badge bg-abu text-hitam">${esc(l.Modul || '-')}</span></td>
+            <td data-label="Aksi">${getBadgeAksiLog(l.Aksi)}</td>
+            <td data-label="Ringkasan">
+                <div class="text-sm">${esc(l.Ringkasan || '-')}</div>
+                ${l.TargetID && l.TargetID !== '-' ? `<div class="text-xs text-redup mt-1">ID: ${esc(l.TargetID)} &bull; ${esc(l.Sumber || 'Backend')}</div>` : ''}
+            </td>
+            <td data-label="Status">${badgeSt}</td>
+            <td data-label="Detail" class="text-center">
+                <button type="button" class="btn-aksi-tabel btn-aksi-lihat" onclick="bukaDetailLogAktivitas('${esc(l.ID)}')" title="Lihat Detail Lengkap &amp; Perubahan" aria-label="Detail Log">
+                    <svg><use href="#icon-eye"></use></svg>
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    saringLogAktivitas();
+}
+
+function saringLogAktivitas() {
+    const cari = (document.getElementById('cari-log')?.value || '').toLowerCase().trim();
+    const modul = (document.getElementById('filter-modul-log')?.value || '').toLowerCase().trim();
+    const aksi = (document.getElementById('filter-aksi-log')?.value || '').toUpperCase().trim();
+    const tglMulai = (document.getElementById('filter-tgl-mulai-log')?.value || '').trim();
+    const tglSelesai = (document.getElementById('filter-tgl-selesai-log')?.value || '').trim();
+
+    const tbody = document.getElementById('tbody-log');
+    if (!tbody) return;
+    const baris = tbody.querySelectorAll('tr');
+
+    baris.forEach((tr, idx) => {
+        if (tr.children.length === 1 && tr.firstElementChild && tr.firstElementChild.hasAttribute('colspan')) return;
+        const item = (dataLogAktivitasCache || [])[idx];
+        const teks = tr.textContent.toLowerCase();
+        const itemModul = item ? String(item.Modul || '').toLowerCase() : '';
+        const itemAksi = item ? String(item.Aksi || '').toUpperCase() : '';
+        const itemTgl = item ? String(item.Waktu || item.Dibuat || '').slice(0, 10) : '';
+
+        const cocokCari = !cari || teks.includes(cari) || (item && String(item.DetailJSON || '').toLowerCase().includes(cari));
+        const cocokModul = !modul || itemModul === modul;
+        const cocokAksi = !aksi || itemAksi === aksi;
+        const cocokMulai = !tglMulai || (itemTgl && itemTgl >= tglMulai);
+        const cocokSelesai = !tglSelesai || (itemTgl && itemTgl <= tglSelesai);
+
+        if (cocokCari && cocokModul && cocokAksi && cocokMulai && cocokSelesai) {
+            tr.classList.remove('paging-filtered-out');
+        } else {
+            tr.classList.add('paging-filtered-out');
+        }
+    });
+
+    if (typeof perbaruiPagingTabel === 'function') perbaruiPagingTabel('tabel-log');
+}
+
+function resetFilterLogAktivitas() {
+    const ids = ['cari-log', 'filter-modul-log', 'filter-aksi-log', 'filter-tgl-mulai-log', 'filter-tgl-selesai-log'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    saringLogAktivitas();
+}
+
+function bukaDetailLogAktivitas(idLog) {
+    const item = (dataLogAktivitasCache || []).find(l => l.ID === idLog);
+    if (!item) return;
+
+    const body = document.getElementById('detail-log-body');
+    if (!body) return;
+
+    let parsedDetail = null;
+    if (item.DetailJSON) {
+        try { parsedDetail = JSON.parse(item.DetailJSON); } catch (e) { }
+    }
+
+    let diffHtml = '';
+    if (parsedDetail && parsedDetail.perubahan && Object.keys(parsedDetail.perubahan).length > 0) {
+        const rows = Object.keys(parsedDetail.perubahan).map(k => {
+            const p = parsedDetail.perubahan[k] || {};
+            return `
+            <tr>
+                <td class="font-bold text-xs">${esc(k)}</td>
+                <td class="text-xs text-bahaya">${esc(String(p.sebelum !== undefined ? p.sebelum : '-'))}</td>
+                <td class="text-xs text-sukses font-bold">${esc(String(p.sesudah !== undefined ? p.sesudah : '-'))}</td>
+            </tr>`;
+        }).join('');
+        diffHtml = `
+            <div class="mb-3">
+              <div class="text-xs font-bold text-redup uppercase mb-2">Kolom yang Berubah (Sebelum vs Sesudah)</div>
+              <div class="table-responsive" style="border: 1px solid #E2E8F0; border-radius: 8px;">
+                <table class="tabel w-100" style="font-size: 12px;">
+                  <thead><tr><th>Kolom</th><th>Sebelum</th><th>Sesudah</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            </div>
+        `;
+    }
+
+    const detailPretty = parsedDetail ? JSON.stringify(parsedDetail, null, 2) : (item.DetailJSON || '-');
+
+    body.innerHTML = `
+        <div class="grid grid-2 gap-3 mb-3">
+          <div class="kartu p-3 bg-abu">
+            <div class="text-xs text-redup font-bold">WAKTU &amp; SUMBER</div>
+            <div class="font-bold text-sm mt-1">${esc(item.Waktu || item.Dibuat || '-')}</div>
+            <div class="text-xs text-redup mt-1">Sumber: ${esc(item.Sumber || '-')} &bull; Status: ${esc(item.Status || '-')}</div>
+          </div>
+          <div class="kartu p-3 bg-abu">
+            <div class="text-xs text-redup font-bold">PENGGUNA / AKTOR</div>
+            <div class="font-bold text-sm mt-1">${esc(item.NamaPengguna || '-')} (@${esc(item.Username || '-')})</div>
+            <div class="text-xs text-redup mt-1">Role: ${esc(item.Role || '-')}</div>
+          </div>
+        </div>
+        <div class="kartu p-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+          <div class="flex-between mb-1" style="flex-wrap: wrap; gap: 6px;">
+            <span class="text-xs font-bold text-utama">${esc(item.Modul || '-')} &bull; ${esc(item.Aksi || '-')}</span>
+            <span class="text-xs text-redup">Target ID: <strong>${esc(item.TargetID || '-')}</strong></span>
+          </div>
+          <div class="text-sm font-semibold">${esc(item.Ringkasan || '-')}</div>
+        </div>
+        ${diffHtml}
+        <div>
+          <div class="text-xs font-bold text-redup uppercase mb-2">Payload / Data Lengkap</div>
+          <pre style="background: #0F172A; color: #E2E8F0; padding: 12px; border-radius: 8px; font-size: 11.5px; overflow-x: auto; max-height: 280px; white-space: pre-wrap; word-break: break-word;">${esc(detailPretty)}</pre>
+        </div>
+    `;
+
+    bukaModal('modal-detail-log');
+}
+// ===== AKHIR BLOK: M18_LOG_AKTIVITAS =====
+
 </script>

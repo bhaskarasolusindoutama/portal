@@ -29,6 +29,10 @@ function muatAwal(token) {
     const sekutuAktif = bacaSheet_('DataSekutuAktif');
     const dividen = bacaSheet_('PembagianKeuntungan');
     const belanjaProyek = bacaSheet_('DataBelanjaProyek');
+    const invoice = bacaSheet_('DataInvoice');
+    const aset = bacaSheet_('DataAset');
+    const persediaan = bacaSheet_('DataPersediaan');
+    const penarikanDividen = bacaSheet_('PenarikanDividen');
 
     // Hitung total belanja khusus per proyek dari sheet mandiri DataBelanjaProyek
     const belanjaPerProyek = {};
@@ -40,14 +44,18 @@ function muatAwal(token) {
     });
 
     let totalKasMasuk = 0;
+    let totalPemasukanNonModal = 0;
     let totalKasKeluar = 0;
+    let totalBebanOperasional = 0;
     const syncedKasBelanjaSet = new Set();
 
     (arusKas || []).forEach(t => {
       const nom = Number(t.Nominal) || 0;
       const j = String(t.JenisArusKas || '').toLowerCase();
       const kt = String(t.KategoriTransaksi || '').toLowerCase();
+      const item = String(t.KategoriItem || '').toLowerCase();
       const ket = String(t.Keterangan || '');
+      const ketLow = ket.toLowerCase();
 
       const mBelanja = ket.match(/\[BELANJA:([^\]]+)\]/);
       if (mBelanja) syncedKasBelanjaSet.add(mBelanja[1]);
@@ -57,8 +65,23 @@ function muatAwal(token) {
 
       if (isMasuk) {
         totalKasMasuk += nom;
+        const isModalMasuk = kt.includes('modal') || ketLow.includes('setoran modal') || ketLow.includes('[modal:');
+        if (!isModalMasuk) {
+          totalPemasukanNonModal += nom;
+        }
       } else if (isKeluar || !isMasuk) {
         totalKasKeluar += nom;
+        const isBelanjaProyek = t.IDProyek || kt.includes('belanja proyek') || ketLow.includes('[belanja:') || ketLow.includes('[proyek:');
+        const isPersediaan = kt.includes('persediaan') || item.includes('persediaan') || ketLow.includes('[persediaan:');
+        const isAset = kt.includes('aset') || item.includes('aset') || ketLow.includes('[aset:');
+        const isPajak = kt.includes('pajak') || kt.includes('legalitas') || item.includes('pajak') || ketLow.includes('[pajak:');
+        const isDividenModal = kt.includes('modal') || kt.includes('dividen') || item.includes('dividen') || ketLow.includes('[penarikan_dividen:');
+
+        if (!(isBelanjaProyek || isPersediaan || isAset || isPajak || isDividenModal)) {
+          const isOps = kt.includes('operasional') || kt.includes('administrasi') || kt.includes('kantor') ||
+            kt.includes('lain-lain') || j.includes('keluar') || j.includes('biaya');
+          if (isOps) totalBebanOperasional += nom;
+        }
       }
     });
 
@@ -114,9 +137,12 @@ function muatAwal(token) {
 
     // Hitung akumulasi Laba murni dari Proyek (bukan dari modal sekutu)
     let totalNilaiKontrakProyek = 0;
+    let totalNilaiKontrakAktif = 0;
     let totalBelanjaSemuaProyek = 0;
     let totalLabaProyek = 0;
     let totalLabaProyekLunas = 0;
+    let countProyekLunas = 0;
+    let countProyekPerencanaan = 0;
 
     (proyek || []).forEach(p => {
       if (p.Status !== 'Dibatalkan') {
@@ -126,31 +152,90 @@ function muatAwal(token) {
         totalNilaiKontrakProyek += k;
         totalBelanjaSemuaProyek += b;
         totalLabaProyek += labaP;
+        if (p.Status === 'Perencanaan') countProyekPerencanaan++;
         if (p.Status === 'Lunas') {
           totalLabaProyekLunas += Math.max(0, labaP);
+          countProyekLunas++;
+        } else {
+          totalNilaiKontrakAktif += k;
         }
       }
     });
 
-    const saldoKas = totalKasMasuk - totalKasKeluar;
-    const totalModal = totalSetoran - totalPenarikan;
+    // Hitung Piutang Invoice belum lunas
+    let totalPiutangInvoice = 0;
+    let countInvoiceBelumLunas = 0;
+    (invoice || []).forEach(inv => {
+      const st = String(inv.Status || '').toLowerCase();
+      if (st !== 'lunas' && st !== 'dibatalkan') {
+        totalPiutangInvoice += Number(inv.TotalTagihan) || 0;
+        countInvoiceBelumLunas++;
+      }
+    });
 
-    // Laba perusahaan berasal murni dari proyek dikurangi beban pajak (TIDAK menyertakan modal)
+    // Hitung Kekayaan Aset & Persediaan Barang
+    sinkronStokHabisPersediaan_(persediaan);
+    let totalNilaiAset = 0;
+    (aset || []).forEach(a => { totalNilaiAset += Number(a.HargaPerolehan) || 0; });
+    const countAset = (aset || []).length;
+
+    let totalNilaiPersediaan = 0;
+    (persediaan || []).forEach(pr => { totalNilaiPersediaan += Number(pr.TotalNilai) || 0; });
+    const countPersediaan = (persediaan || []).length;
+    const totalKekayaanAsetStok = totalNilaiAset + totalNilaiPersediaan;
+
+    // Hitung Dividen Sekutu Belum Ditarik & Akumulasi Cadangan Operasional CV 20%
+    let totalHakDividenSekutu = 0;
+    let totalCadanganOperasional20 = 0;
+    (dividen || []).forEach(d => {
+      const jenis = String(d.JenisKeuntungan || '').toLowerCase();
+      const nomDiv = Number(d.NominalBagian) || 0;
+      if (d.IDSekutu === 'OPERASIONAL_CV' || jenis.includes('operasional')) {
+        totalCadanganOperasional20 += nomDiv;
+      } else {
+        totalHakDividenSekutu += nomDiv;
+      }
+    });
+    const sisaCadanganOperasional = totalCadanganOperasional20 - totalBebanOperasional;
+
+    let totalDividenDicairkan = 0;
+    (penarikanDividen || []).forEach(pd => {
+      const st = String(pd.Status || '');
+      if (st !== 'Ditolak' && st !== 'Menunggu Persetujuan') {
+        totalDividenDicairkan += Number(pd.Nominal) || 0;
+      }
+    });
+    const sisaDividenBelumDitarik = Math.max(0, totalHakDividenSekutu - totalDividenDicairkan);
+
+    const saldoKas = totalKasMasuk - totalKasKeluar;
+    const kasBebas = saldoKas - totalPajakBelumBayar - sisaDividenBelumDitarik;
+    const totalModal = totalSetoran - totalPenarikan;
+    const sisaModalKerjaTunai = totalModal - totalKekayaanAsetStok;
+    const totalDanaEkuitasCV = totalModal + sisaCadanganOperasional;
+    const sisaDanaKerjaCV = totalDanaEkuitasCV - totalKekayaanAsetStok;
+
+    // Laba bersih proyek dihitung murni dari proyek berstatus Lunas setelah dikurangi beban pajak
+    // agar sinkron 100% antara Laba Bersih, Pajak (11%), dan Dividen
     const labaRugi = totalLabaProyek;
-    const labaBersihSetelahPajak = totalLabaProyek - totalPajak;
+    const labaBersihSetelahPajak = Math.max(0, totalLabaProyekLunas - totalPajak);
 
     const proyekBerjalan = proyek.filter(p => p.Status === 'Berjalan').length;
     const proyekSelesai = proyek.filter(p => p.Status === 'Selesai' || p.Status === 'Lunas').length;
 
     // 5 Proyek terkini untuk ringkasan di dashboard (data terbaru di atas)
-    const proyekTerkini = urutkanTerbaru_(proyek).slice(0, 5).map(p => ({
-      ID: p.ID,
-      NamaProyek: p.NamaProyek,
-      Klien: p.Klien,
-      NilaiKontrak: Number(p.NilaiKontrak) || 0,
-      Status: p.Status,
-      TotalBelanja: belanjaPerProyek[p.ID] || 0
-    }));
+    const proyekTerkini = urutkanTerbaru_(proyek).slice(0, 5).map(p => {
+      const nilaiK = Number(p.NilaiKontrak) || 0;
+      const totalB = belanjaPerProyek[p.ID] || 0;
+      return {
+        ID: p.ID,
+        NamaProyek: p.NamaProyek,
+        Klien: p.Klien,
+        NilaiKontrak: nilaiK,
+        Status: p.Status,
+        TotalBelanja: totalB,
+        Laba: nilaiK - totalB
+      };
+    });
 
     // Hanya hitung sekutu pasif dan sekutu aktif resmi
     const jmlSekutu = (sekutuPasif || []).length + (sekutuAktif || []).length;
@@ -169,14 +254,26 @@ function muatAwal(token) {
       };
     }).concat(belanjaTambahanDashboard);
 
+    let daftarProposal = [];
+    try {
+      if (typeof ambilDaftarProposalTersortir_ === 'function') {
+        daftarProposal = ambilDaftarProposalTersortir_(isAdmin);
+      }
+    } catch (eProp) {}
+
     return {
       role: user.role,
       nama: user.nama,
       ringkasan: {
-        saldoKas, totalModal, totalLabaProyek, totalLabaProyekLunas, totalNilaiKontrakProyek, totalBelanjaSemuaProyek,
+        saldoKas, kasBebas, totalModal, sisaModalKerjaTunai, totalLabaProyek, totalLabaProyekLunas, countProyekLunas, countProyekPerencanaan,
+        totalNilaiKontrakProyek, totalNilaiKontrakAktif, totalBelanjaSemuaProyek,
         labaRugi, totalPajak, labaBersihSetelahPajak, proyekBerjalan, proyekSelesai,
-        totalKasMasuk, totalKasKeluar,
-        totalPajakBelumBayar, totalPajakSudahBayar, countPajakBelumBayar, countPajakSudahBayar
+        totalKasMasuk, totalPemasukanNonModal, totalKasKeluar, totalBebanOperasional,
+        totalPajakBelumBayar, totalPajakSudahBayar, countPajakBelumBayar, countPajakSudahBayar,
+        totalPiutangInvoice, countInvoiceBelumLunas,
+        totalNilaiAset, countAset, totalNilaiPersediaan, countPersediaan, totalKekayaanAsetStok,
+        totalHakDividenSekutu, totalDividenDicairkan, sisaDividenBelumDitarik,
+        totalCadanganOperasional20, sisaCadanganOperasional, totalDanaEkuitasCV, sisaDanaKerjaCV
       },
       counts: {
         sekutu: jmlSekutu,
@@ -188,7 +285,8 @@ function muatAwal(token) {
       },
       proyekTerkini,
       pajakTerkini: urutkanTerbaru_(pajak, 'TanggalBayar').slice(0, 5),
-      dataKasDashboard
+      dataKasDashboard,
+      daftarProposal
     };
   });
 }
@@ -209,8 +307,22 @@ function simpanSekutuPasif(token, data) {
     if (!data.NamaSekutu) throw new Error("Nama sekutu pasif wajib diisi");
     data.PersentaseBagiHasil = parseNominal_(data.PersentaseBagiHasil);
     const res = data.ID ? ubahData_('DataSekutuPasif', data.ID, data) : tambahData_('DataSekutuPasif', data);
-    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    if (data.ID && data.NamaSekutu) {
+      try {
+        const penList = bacaSheet_('PenarikanDividen') || [];
+        penList.forEach(pn => {
+          if (pn.IDSekutu === data.ID && pn.NamaSekutu !== data.NamaSekutu) {
+            ubahData_('PenarikanDividen', pn.ID, { NamaSekutu: data.NamaSekutu });
+          }
+        });
+      } catch (ePen) {}
+    }
+    try { sinkronisasiPenggunaSekutu_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    bersihkanCacheSheet_('DataSekutuPasif');
+    bersihkanCacheSheet_('Pengguna');
+    bersihkanCacheSheet_('PembagianKeuntungan');
+    bersihkanCacheSheet_('PenarikanDividen');
     return res;
   });
 }
@@ -232,12 +344,12 @@ function hapusSekutuPasif(token, id) {
       // Hapus akun pengguna yang terikat dengan sekutu ini
       const userList = bacaSheet_('Pengguna');
       (userList || []).forEach(u => {
-        if (u.IDSekutu === id) hapusData_('Pengguna', u.ID);
+        if (u.IDSekutu === id || u.IDSekutuPasif === id) hapusData_('Pengguna', u.ID);
       });
-    } catch(e) { console.error(e); }
+    } catch (e) { }
 
     const res = hapusData_('DataSekutuPasif', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
     return res;
   });
 }
@@ -256,8 +368,22 @@ function simpanSekutuAktif(token, data) {
     if (!data.NamaSekutu) throw new Error("Nama sekutu aktif wajib diisi");
     data.PersentaseBagiHasil = parseNominal_(data.PersentaseBagiHasil);
     const res = data.ID ? ubahData_('DataSekutuAktif', data.ID, data) : tambahData_('DataSekutuAktif', data);
-    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    if (data.ID && data.NamaSekutu) {
+      try {
+        const penList = bacaSheet_('PenarikanDividen') || [];
+        penList.forEach(pn => {
+          if (pn.IDSekutu === data.ID && pn.NamaSekutu !== data.NamaSekutu) {
+            ubahData_('PenarikanDividen', pn.ID, { NamaSekutu: data.NamaSekutu });
+          }
+        });
+      } catch (ePen) {}
+    }
+    try { sinkronisasiPenggunaSekutu_(); } catch (e) { }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
+    bersihkanCacheSheet_('DataSekutuAktif');
+    bersihkanCacheSheet_('Pengguna');
+    bersihkanCacheSheet_('PembagianKeuntungan');
+    bersihkanCacheSheet_('PenarikanDividen');
     return res;
   });
 }
@@ -279,12 +405,12 @@ function hapusSekutuAktif(token, id) {
       // Hapus akun pengguna yang terikat dengan sekutu ini
       const userList = bacaSheet_('Pengguna');
       (userList || []).forEach(u => {
-        if (u.IDSekutu === id) hapusData_('Pengguna', u.ID);
+        if (u.IDSekutu === id || u.IDSekutuAktif === id) hapusData_('Pengguna', u.ID);
       });
-    } catch(e) { console.error(e); }
+    } catch (e) { }
 
     const res = hapusData_('DataSekutuAktif', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
     return res;
   });
 }
@@ -348,12 +474,15 @@ function simpanAset(token, data) {
     wajibAdmin(user.role);
     if (!data.NamaAset) throw new Error("Nama aset / inventaris wajib diisi");
 
+    dapatkanAtauBuatSheet_('DataAset');
+    dapatkanAtauBuatSheet_('ArusKas');
+
+    const existingList = bacaSheet_('DataAset') || [];
     let kodeAset = data.KodeAset ? String(data.KodeAset).trim() : '';
     if (!kodeAset) {
-      const existing = bacaSheet_('DataAset');
       const thn = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy");
       let maxNo = 0;
-      existing.forEach(r => {
+      existingList.forEach(r => {
         const raw = String(r.KodeAset || '');
         const m = raw.match(/AST-\d{4}-(\d+)/i) || raw.match(/AST-(\d+)/i);
         if (m) {
@@ -364,21 +493,124 @@ function simpanAset(token, data) {
       kodeAset = "AST-" + thn + "-" + String(maxNo + 1).padStart(3, '0');
     }
 
+    const tglVal = data.TanggalPerolehan || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+    const hargaVal = parseNominal_(data.HargaPerolehan);
+    const oldAset = data.ID ? existingList.find(a => a.ID === data.ID) : null;
+    let ketAset = data.Keterangan || '';
+
+    // Pertahankan tag [KAS:ID] jika sebelumnya sudah terhubung ke Arus Kas
+    if (oldAset && oldAset.Keterangan) {
+      const oldKasMatch = oldAset.Keterangan.match(/\[KAS:[^\]]+\]/);
+      if (oldKasMatch && !ketAset.includes(oldKasMatch[0])) {
+        ketAset = (ketAset ? ketAset + ' ' : '') + oldKasMatch[0];
+      }
+    }
+
     const payload = {
       KodeAset: kodeAset,
       NamaAset: data.NamaAset,
       KategoriAset: data.KategoriAset || 'Lain-lain',
-      TanggalPerolehan: data.TanggalPerolehan || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"),
-      HargaPerolehan: parseNominal_(data.HargaPerolehan),
+      TanggalPerolehan: tglVal,
+      HargaPerolehan: hargaVal,
       Kondisi: data.Kondisi || 'Baik',
       StatusAset: data.StatusAset || 'Aktif Digunakan',
       Lokasi: data.Lokasi || '',
       PenanggungJawab: data.PenanggungJawab || '',
       NomorSeri: data.NomorSeri || '',
-      Keterangan: data.Keterangan || ''
+      Keterangan: ketAset
     };
 
-    return data.ID ? ubahData_('DataAset', data.ID, payload) : tambahData_('DataAset', payload);
+    let res = null;
+    let asetID = data.ID;
+
+    if (asetID) {
+      // 1. Update data aset
+      res = ubahData_('DataAset', asetID, payload);
+
+      // 2. Sinkronisasi ke Arus Kas (2 arah)
+      try {
+        const arusKasList = bacaSheet_('ArusKas') || [];
+        const tagAset = `[ASET:${asetID}]`;
+        let matchKas = arusKasList.find(k => (k.Keterangan || '').includes(tagAset));
+
+        if (!matchKas && payload.Keterangan) {
+          const mKasId = payload.Keterangan.match(/\[KAS:([^\]]+)\]/);
+          if (mKasId) {
+            matchKas = arusKasList.find(k => k.ID === mKasId[1]);
+          }
+        }
+
+        if (hargaVal > 0) {
+          const ketKas = `Pengadaan Aset: ${payload.NamaAset} (${kodeAset}) ${tagAset}`;
+          if (matchKas) {
+            ubahData_('ArusKas', matchKas.ID, {
+              Tanggal: tglVal,
+              Nominal: hargaVal,
+              Jumlah: 1,
+              HargaSatuan: hargaVal,
+              KategoriTransaksi: 'Pengadaan Aset & Inventaris',
+              KategoriItem: payload.KategoriAset,
+              Keterangan: (matchKas.Keterangan && matchKas.Keterangan.includes(tagAset)) ? ketKas : `${(matchKas.Keterangan || '').trim()} ${tagAset}`.trim()
+            });
+            if (!payload.Keterangan.includes(`[KAS:${matchKas.ID}]`)) {
+              const newKet = (payload.Keterangan ? payload.Keterangan + ' ' : '') + `[KAS:${matchKas.ID}]`;
+              ubahData_('DataAset', asetID, { Keterangan: newKet });
+              res.Keterangan = newKet;
+            }
+          } else {
+            const newKas = tambahData_('ArusKas', {
+              Tanggal: tglVal,
+              JenisArusKas: 'Pengeluaran (Belanja)',
+              KategoriTransaksi: 'Pengadaan Aset & Inventaris',
+              KategoriItem: payload.KategoriAset,
+              Nominal: hargaVal,
+              Jumlah: 1,
+              HargaSatuan: hargaVal,
+              Keterangan: ketKas
+            });
+            const newKet = (payload.Keterangan ? payload.Keterangan + ' ' : '') + `[KAS:${newKas.ID}]`;
+            ubahData_('DataAset', asetID, { Keterangan: newKet });
+            res.Keterangan = newKet;
+          }
+        } else if (matchKas && hargaVal <= 0) {
+          hapusData_('ArusKas', matchKas.ID);
+        }
+      } catch (errKas) {
+        console.error('Gagal sinkron kas pada edit aset:', errKas);
+      }
+    } else {
+      // 1. Buat data aset baru
+      res = tambahData_('DataAset', payload);
+      asetID = res.ID;
+
+      // 2. Buat transaksi pengeluaran di Arus Kas jika HargaPerolehan > 0
+      if (hargaVal > 0) {
+        try {
+          const tagAset = `[ASET:${asetID}]`;
+          const ketKas = `Pengadaan Aset: ${payload.NamaAset} (${kodeAset}) ${tagAset}`;
+          const newKas = tambahData_('ArusKas', {
+            Tanggal: tglVal,
+            JenisArusKas: 'Pengeluaran (Belanja)',
+            KategoriTransaksi: 'Pengadaan Aset & Inventaris',
+            KategoriItem: payload.KategoriAset,
+            Nominal: hargaVal,
+            Jumlah: 1,
+            HargaSatuan: hargaVal,
+            Keterangan: ketKas
+          });
+          const newKet = (payload.Keterangan ? payload.Keterangan + ' ' : '') + `[KAS:${newKas.ID}]`;
+          ubahData_('DataAset', asetID, { Keterangan: newKet });
+          res.Keterangan = newKet;
+        } catch (errKas) {
+          console.error('Gagal catat arus kas pada aset baru:', errKas);
+        }
+      }
+    }
+
+    try { bersihkanCacheSheet_('ArusKas'); } catch (e) { }
+    try { bersihkanCacheSheet_('DataAset'); } catch (e) { }
+
+    return res;
   });
 }
 
@@ -387,19 +619,31 @@ function hapusAset(token, id) {
     const user = cekSesi(token);
     wajibAdmin(user.role);
 
-    // Jika aset ini dibuat dari Buku Arus Kas ([KAS:ID]), hapus juga transaksi kas-nya
+    // Hapus transaksi Arus Kas terkait jika ada (baik via [ASET:ID] maupun [KAS:ID])
     try {
-      const dataAsetList = bacaSheet_('DataAset');
-      const targetAset = (dataAsetList || []).find(a => a.ID === id);
-      if (targetAset && targetAset.Keterangan) {
-        const matchKas = targetAset.Keterangan.match(/\[KAS:([^\]]+)\]/);
-        if (matchKas) {
-          hapusData_('ArusKas', matchKas[1]);
+      const dataAsetList = bacaSheet_('DataAset') || [];
+      const targetAset = dataAsetList.find(a => a.ID === id);
+      const tagAset = `[ASET:${id}]`;
+
+      const arusKasList = bacaSheet_('ArusKas') || [];
+      let matchKas = arusKasList.find(k => (k.Keterangan || '').includes(tagAset));
+
+      if (!matchKas && targetAset && targetAset.Keterangan) {
+        const matchKasId = targetAset.Keterangan.match(/\[KAS:([^\]]+)\]/);
+        if (matchKasId) {
+          matchKas = arusKasList.find(k => k.ID === matchKasId[1]);
         }
       }
-    } catch(e) { console.error(e); }
 
-    return hapusData_('DataAset', id);
+      if (matchKas) {
+        hapusData_('ArusKas', matchKas.ID);
+      }
+    } catch (e) { }
+
+    const res = hapusData_('DataAset', id);
+    try { bersihkanCacheSheet_('ArusKas'); } catch (e) { }
+    try { bersihkanCacheSheet_('DataAset'); } catch (e) { }
+    return res;
   });
 }
 // ===== AKHIR BLOK: M10_ASET =====
@@ -407,11 +651,138 @@ function hapusAset(token, id) {
 // ==========================================
 // BLOK: M14_PERSEDIAAN (Manajemen Persediaan & Stok)
 // ==========================================
+function sinkronStokHabisPersediaan_(list) {
+  let adaPerubahan = false;
+  (list || []).forEach(item => {
+    const st = String(item.StatusStok || '').trim();
+    const jml = Number(item.Jumlah) || 0;
+    const tot = Number(item.TotalNilai) || 0;
+    if (st === 'Habis' && (jml !== 0 || tot !== 0)) {
+      item.Jumlah = 0;
+      item.TotalNilai = 0;
+      try {
+        ubahData_('DataPersediaan', item.ID, { Jumlah: 0, TotalNilai: 0, StatusStok: 'Habis' });
+        adaPerubahan = true;
+      } catch (e) {}
+    } else if (jml <= 0 && (st === 'Tersedia' || st === 'Menipis' || tot !== 0)) {
+      const statusBaru = (st === 'Rusak / Kedaluwarsa') ? st : 'Habis';
+      item.Jumlah = 0;
+      item.TotalNilai = 0;
+      item.StatusStok = statusBaru;
+      try {
+        ubahData_('DataPersediaan', item.ID, { Jumlah: 0, TotalNilai: 0, StatusStok: statusBaru });
+        adaPerubahan = true;
+      } catch (e) {}
+    }
+  });
+  return adaPerubahan;
+}
+
 function getPersediaan(token) {
   return respon(() => {
     const user = cekSesi(token);
-    try { dapatkanAtauBuatSheet_('DataPersediaan'); } catch(e) { console.error(e); }
-    return urutkanTerbaru_(bacaSheet_('DataPersediaan'), 'TanggalMasuk');
+    try { dapatkanAtauBuatSheet_('DataPersediaan'); } catch (e) { }
+    const list = bacaSheet_('DataPersediaan') || [];
+    sinkronStokHabisPersediaan_(list);
+    return urutkanTerbaru_(list, 'TanggalMasuk');
+  });
+}
+
+function getMutasiPersediaan(token) {
+  return respon(() => {
+    const user = cekSesi(token);
+    try { dapatkanAtauBuatSheet_('DataPersediaan'); } catch (e) { }
+    const persediaanList = bacaSheet_('DataPersediaan') || [];
+    sinkronStokHabisPersediaan_(persediaanList);
+    const belanjaList = bacaSheet_('DataBelanjaProyek') || [];
+    const proyekList = bacaSheet_('DataProyek') || [];
+
+    const mapPersediaan = {};
+    persediaanList.forEach(p => {
+      mapPersediaan[String(p.ID)] = p;
+    });
+
+    const mapProyek = {};
+    proyekList.forEach(pr => {
+      mapProyek[String(pr.ID)] = pr;
+    });
+
+    const totalKeluarPerItem = {};
+    const mutasiList = [];
+
+    belanjaList.forEach(b => {
+      const rawKet = (b.Keterangan || '') + ' ' + (b.Uraian || '');
+      const matchTag = rawKet.match(/\[PERSEDIAAN:([^\]]+)\]/);
+      const idPrd = String(b.IDPersediaan || (matchTag ? matchTag[1] : '') || '').trim();
+      const isPersediaan = b.SumberBarang === 'persediaan' || Boolean(idPrd) || rawKet.includes('[SUMBER:PERSEDIAAN]');
+      if (!isPersediaan) return;
+
+      const prd = idPrd ? mapPersediaan[idPrd] : null;
+      const prj = b.IDProyek ? mapProyek[String(b.IDProyek)] : null;
+      const qty = Number(b.Jumlah) || 0;
+      const nom = Number(b.Nominal) || 0;
+
+      if (idPrd && qty > 0) {
+        totalKeluarPerItem[idPrd] = (totalKeluarPerItem[idPrd] || 0) + qty;
+      }
+
+      const ketBersih = String(b.Keterangan || b.Uraian || '')
+        .replace(/\[KAS:[^\]]+\]/g, '')
+        .replace(/\[BELANJA:[^\]]+\]/g, '')
+        .replace(/\[PROYEK:[^\]]+\]/g, '')
+        .replace(/\[SUMBER:[^\]]+\]/g, '')
+        .replace(/\[PERSEDIAAN:[^\]]+\]/g, '')
+        .trim();
+
+      const namaProyek = prj ? (prj.NamaProyek || prj.KodeProyek || '-') : '';
+      const namaBarang = prd ? (prd.NamaBarang || '-') : (ketBersih || b.KategoriKebutuhan || 'Barang Persediaan');
+
+      mutasiList.push({
+        ID: 'OUT-' + b.ID,
+        Tanggal: b.Tanggal || (b.Dibuat ? String(b.Dibuat).substring(0, 10) : ''),
+        KodeBarang: prd ? (prd.KodeBarang || '-') : '-',
+        NamaBarang: namaBarang,
+        Satuan: prd ? (prd.Satuan || 'Unit') : 'Unit',
+        Jumlah: qty,
+        Nominal: nom,
+        StatusMutasi: 'Keluar',
+        IDProyek: b.IDProyek || '',
+        NamaProyek: namaProyek,
+        KodeProyek: prj ? (prj.KodeProyek || '') : '',
+        Keterangan: ketBersih || (b.KategoriKebutuhan ? 'Pemakaian: ' + b.KategoriKebutuhan : 'Pemakaian proyek')
+      });
+    });
+
+    persediaanList.forEach(p => {
+      const idStr = String(p.ID || '');
+      const sisa = Number(p.Jumlah) || 0;
+      const keluar = totalKeluarPerItem[idStr] || 0;
+      const jmlMasuk = Number((sisa + keluar).toFixed(4));
+      const hrg = Number(p.HargaSatuan) || 0;
+      const nomMasuk = jmlMasuk > 0 ? Number((jmlMasuk * hrg).toFixed(2)) : (Number(p.TotalNilai) || 0);
+
+      const ketBersih = String(p.Keterangan || '')
+        .replace(/\[KAS:[^\]]+\]/g, '')
+        .replace(/\[PERSEDIAAN:[^\]]+\]/g, '')
+        .trim();
+
+      mutasiList.push({
+        ID: 'IN-' + idStr,
+        Tanggal: p.TanggalMasuk || (p.Dibuat ? String(p.Dibuat).substring(0, 10) : ''),
+        KodeBarang: p.KodeBarang || '-',
+        NamaBarang: p.NamaBarang || '-',
+        Satuan: p.Satuan || 'Unit',
+        Jumlah: jmlMasuk,
+        Nominal: nomMasuk,
+        StatusMutasi: 'Masuk',
+        IDProyek: '',
+        NamaProyek: '',
+        KodeProyek: '',
+        Keterangan: ketBersih || ('Stok masuk awal' + (p.Lokasi ? ' (' + p.Lokasi + ')' : ''))
+      });
+    });
+
+    return urutkanTerbaru_(mutasiList, 'Tanggal');
   });
 }
 
@@ -440,9 +811,19 @@ function simpanPersediaan(token, data) {
       kodeBarang = "STK-" + thn + "-" + String(maxNo + 1).padStart(3, '0');
     }
 
-    const jumlahVal = parseNominal_(data.Jumlah) || 1;
+    const rawJumlah = parseNominal_(data.Jumlah);
+    let statusStok = String(data.StatusStok || 'Tersedia').trim() || 'Tersedia';
+    let jumlahVal = isNaN(rawJumlah) ? 0 : Math.max(0, rawJumlah);
+    if (statusStok === 'Habis') {
+      jumlahVal = 0;
+    } else if (jumlahVal <= 0) {
+      jumlahVal = 0;
+      statusStok = 'Habis';
+    } else if (jumlahVal <= 3 && statusStok === 'Tersedia') {
+      statusStok = 'Menipis';
+    }
     const hargaSatuanVal = parseNominal_(data.HargaSatuan);
-    const totalNilaiVal = parseNominal_(data.TotalNilai) || (jumlahVal * hargaSatuanVal);
+    const totalNilaiVal = jumlahVal <= 0 ? 0 : (parseNominal_(data.TotalNilai) || Number((jumlahVal * hargaSatuanVal).toFixed(2)));
     const tglVal = data.TanggalMasuk || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
 
     const payload = {
@@ -454,7 +835,7 @@ function simpanPersediaan(token, data) {
       Satuan: data.Satuan || 'Unit',
       HargaSatuan: hargaSatuanVal,
       TotalNilai: totalNilaiVal,
-      StatusStok: data.StatusStok || 'Tersedia',
+      StatusStok: statusStok,
       Lokasi: data.Lokasi || 'Gudang Utama',
       PenanggungJawab: data.PenanggungJawab || '',
       Keterangan: data.Keterangan || ''
@@ -507,8 +888,6 @@ function simpanPersediaan(token, data) {
             ubahData_('DataPersediaan', persediaanID, { Keterangan: newKet });
             res.Keterangan = newKet;
           }
-        } else if (matchKas && totalNilaiVal <= 0) {
-          hapusData_('ArusKas', matchKas.ID);
         }
       } catch (errKas) {
         console.error('Gagal sinkron kas pada edit persediaan:', errKas);
@@ -648,7 +1027,7 @@ function sinkronisasiPenggunaSekutu_() {
 
     // Hapus akun duplikat jika ada
     usersToDelete.forEach(idDel => {
-      try { hapusData_('Pengguna', idDel); } catch(e) { console.error(e); }
+      try { hapusData_('Pengguna', idDel); } catch (e) { }
     });
 
     // Update data user utama yang sudah distandarisasi
@@ -758,7 +1137,8 @@ function getPengguna(token) {
         IsAktif: !!sa,
         PersentaseAktif: persenAktif,
         PorsiEfektifAktif: efektifAktif,
-        TotalEfektif: totalEfektif > 0 ? totalEfektif.toFixed(1) : null
+        TotalEfektif: totalEfektif > 0 ? totalEfektif.toFixed(1) : null,
+        IsOnline: isUserSedangLogin_(u.ID, u.Username)
       };
     });
 
@@ -843,7 +1223,7 @@ function simpanPengguna(token, data) {
       payloadUser.IDSekutuPasif = idSp;
     } else {
       if (data.IDSekutuPasif) {
-        try { hapusData_('DataSekutuPasif', data.IDSekutuPasif); } catch(e) { console.error(e); }
+        try { hapusData_('DataSekutuPasif', data.IDSekutuPasif); } catch (e) { }
       }
       payloadUser.IDSekutuPasif = '';
     }
@@ -885,7 +1265,7 @@ function simpanPengguna(token, data) {
       payloadUser.IDSekutuAktif = idSa;
     } else {
       if (data.IDSekutuAktif) {
-        try { hapusData_('DataSekutuAktif', data.IDSekutuAktif); } catch(e) { console.error(e); }
+        try { hapusData_('DataSekutuAktif', data.IDSekutuAktif); } catch (e) { }
       }
       payloadUser.IDSekutuAktif = '';
     }
@@ -895,7 +1275,7 @@ function simpanPengguna(token, data) {
     const res = data.ID ? ubahData_('Pengguna', data.ID, payloadUser) : tambahData_('Pengguna', payloadUser);
 
     // Hitung ulang dividen proyek lunas
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
 
     return res;
   });
@@ -921,7 +1301,7 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuPasif', idSp);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idSp) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idSp) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch(e) { console.error(e); }
+      } catch (e) { }
     }
 
     // Jika pengguna terikat dengan Sekutu Aktif, hapus sekutu aktif & datanya
@@ -931,7 +1311,7 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuAktif', idSa);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idSa) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idSa) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch(e) { console.error(e); }
+      } catch (e) { }
     }
 
     // Jika legacy IDSekutu
@@ -942,16 +1322,78 @@ function hapusPengguna(token, id) {
         hapusData_('DataSekutuAktif', idS);
         (bacaSheet_('PencatatanModal') || []).forEach(m => { if (m.IDSekutu === idS) hapusData_('PencatatanModal', m.ID); });
         (bacaSheet_('PembagianKeuntungan') || []).forEach(d => { if (d.IDSekutu === idS) hapusData_('PembagianKeuntungan', d.ID); });
-      } catch(e) { console.error(e); }
+      } catch (e) { }
     }
 
     const res = hapusData_('Pengguna', id);
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiDividenProyekLunas_(); } catch (e) { }
 
     return res;
   });
 }
 // ===== AKHIR BLOK: M11_USER_CONTROL =====
+
+// ==========================================
+// BLOK: M18_LOG_AKTIVITAS (Audit Trail Lengkap)
+// ==========================================
+function getLogAktivitas(token, filter) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+
+    dapatkanAtauBuatSheet_('LogAktivitas');
+    const rawList = bacaSheet_('LogAktivitas') || [];
+    const sorted = urutkanTerbaru_(rawList, 'Dibuat');
+
+    const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+    const hariIniStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+
+    let countHariIni = 0;
+    let countMutasi = 0;
+    let countKeamanan = 0;
+
+    sorted.forEach(item => {
+      const wkt = String(item.Waktu || item.Dibuat || '');
+      if (wkt.startsWith(hariIniStr)) countHariIni++;
+      const aksi = String(item.Aksi || '').toUpperCase();
+      if (aksi === 'TAMBAH' || aksi === 'UBAH' || aksi === 'HAPUS') countMutasi++;
+      if (aksi === 'LOGIN' || aksi === 'LOGIN_GAGAL' || aksi === 'LOGOUT') countKeamanan++;
+    });
+
+    return {
+      daftar: sorted.slice(0, 1500),
+      ringkasan: {
+        total: sorted.length,
+        hariIni: countHariIni,
+        mutasiData: countMutasi,
+        keamanan: countKeamanan
+      }
+    };
+  });
+}
+
+function catatAktivitasFrontend(token, data) {
+  return respon(() => {
+    const user = cekSesi(token);
+    const d = data || {};
+    const allowedAksi = ['LOGOUT', 'EKSPOR_EXCEL', 'CETAK_PDF', 'BUKA_MENU', 'AKSI_UI', 'LIHAT_PROPOSAL', 'UNDUH_PROPOSAL'];
+    const rawAksi = String(d.aksi || 'AKSI_UI').toUpperCase().trim();
+    const aksiFinal = allowedAksi.includes(rawAksi) ? rawAksi : 'AKSI_UI';
+
+    catatLogAktivitas_({
+      aktor: { username: user.username, nama: user.nama, role: user.role },
+      modul: String(d.modul || 'Navigasi').slice(0, 80),
+      aksi: aksiFinal,
+      targetId: String(d.targetId || '-').slice(0, 80),
+      ringkasan: String(d.ringkasan || aksiFinal).slice(0, 500),
+      detail: d.detail || null,
+      sumber: 'Frontend',
+      status: String(d.status || 'Berhasil').slice(0, 40)
+    });
+    return { ok: true };
+  });
+}
+// ===== AKHIR BLOK: M18_LOG_AKTIVITAS =====
 
 function doGet(e) {
   try {

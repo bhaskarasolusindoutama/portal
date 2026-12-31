@@ -447,7 +447,7 @@ function hapusDividen(token, id) {
         const matchKas = targetD.Keterangan.match(/\[KAS:([^\]]+)\]/);
         if (matchKas) hapusData_('ArusKas', matchKas[1]);
       }
-    } catch(e) { console.error(e); }
+    } catch(e){}
     const res = hapusData_('PembagianKeuntungan', id); 
     bersihkanCacheSheet_('PembagianKeuntungan');
     bersihkanCacheSheet_('ArusKas');
@@ -714,6 +714,13 @@ function simpanPenarikanDividen(token, data) {
     const tgl = data.Tanggal || formatTglISO_(new Date());
     let statusPenarikan = isAdmin ? (data.Status || 'Dicairkan') : 'Menunggu Persetujuan';
 
+    let namaLengkapPengaju = user.nama || user.username || namaSekutu || 'User';
+    try {
+      const userListAll = bacaSheet_('Pengguna') || [];
+      const uMatch = userListAll.find(u => u.ID === user.id || String(u.Username).toLowerCase() === String(user.username).toLowerCase());
+      if (uMatch && uMatch.NamaLengkap) namaLengkapPengaju = String(uMatch.NamaLengkap).trim();
+    } catch (eUser) {}
+
     const payload = {
       Tanggal: tgl,
       IDSekutu: idSekutuFinal,
@@ -725,7 +732,7 @@ function simpanPenarikanDividen(token, data) {
       MetodePenyaluran: data.MetodePenyaluran || 'Transfer Bank',
       Keterangan: data.Keterangan || '',
       Status: statusPenarikan,
-      DiajukanOleh: user.nama || user.username || 'User'
+      DiajukanOleh: namaLengkapPengaju
     };
 
     let res = null;
@@ -748,7 +755,7 @@ function simpanPenarikanDividen(token, data) {
               Keterangan: ketKas
             });
             payload.IDArusKas = existP.IDArusKas;
-          } catch(eKas) { console.error(eKas); }
+          } catch(eKas){}
         } else {
           try {
             const kasRes = tambahData_('ArusKas', {
@@ -763,12 +770,12 @@ function simpanPenarikanDividen(token, data) {
               Keterangan: ketKas
             });
             if (kasRes && kasRes.ID) payload.IDArusKas = kasRes.ID;
-          } catch(eKas) { console.error(eKas); }
+          } catch(eKas){}
         }
       } else {
         // Status bukan Dicairkan (misal Menunggu Persetujuan atau Ditolak)
         if (existP && existP.IDArusKas) {
-          try { hapusData_('ArusKas', existP.IDArusKas); } catch(e) { console.error(e); }
+          try { hapusData_('ArusKas', existP.IDArusKas); } catch(e){}
         }
         payload.IDArusKas = '';
       }
@@ -796,7 +803,7 @@ function simpanPenarikanDividen(token, data) {
           if (kasRes && kasRes.ID) {
             ubahData_('PenarikanDividen', res.ID, { IDArusKas: kasRes.ID });
           }
-        } catch(eKas) { console.error(eKas); }
+        } catch(eKas){}
       } else {
         // Menunggu Persetujuan (Diajukan User) -> TIDAK MASUK KE ARUS KAS
         payload.IDArusKas = '';
@@ -804,10 +811,219 @@ function simpanPenarikanDividen(token, data) {
       }
     }
 
+    if (!data.ID && res) {
+      try {
+        const namaPenerimaWA = namaSekutu || namaLengkapPengaju;
+        const diprosesOlehAdmin = (isAdmin && namaLengkapPengaju && namaLengkapPengaju !== namaPenerimaWA) ? namaLengkapPengaju : '';
+        res.waNotif = kirimNotifikasiPenarikanDividenWA_({
+          namaLengkap: namaPenerimaWA,
+          diprosesOleh: diprosesOlehAdmin,
+          nominal: nom,
+          tanggal: tgl,
+          metode: payload.MetodePenyaluran,
+          namaProyek: payload.NamaProyek,
+          status: statusPenarikan,
+          keterangan: payload.Keterangan
+        });
+      } catch (eWa) {
+        res.waNotif = { terkirim: false, alasan: String((eWa && eWa.message) || eWa || 'Gagal mengirim WA') };
+      }
+    }
+
     bersihkanCacheSheet_('PenarikanDividen');
     bersihkanCacheSheet_('ArusKas');
     bersihkanCacheSheet_('PembagianKeuntungan');
     return res;
+  });
+}
+
+function normalisasiNomorWA_(raw) {
+  const parts = String(raw || '').split(/[,;\n]+/).map(s => {
+    let digits = s.replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    return digits;
+  }).filter(Boolean);
+  return parts.join(',');
+}
+
+function dapatkanKonfigurasiWA_() {
+  const props = PropertiesService.getScriptProperties();
+  const aktifRaw = String(props.getProperty('WA_NOTIF_AKTIF') || 'true').trim().toLowerCase();
+  const aktif = aktifRaw !== 'false';
+  let target = normalisasiNomorWA_(props.getProperty('WA_NOTIF_TARGET') || '');
+  let sumberTarget = 'Pengaturan Notifikasi WA';
+
+  if (!target) {
+    try {
+      const web = bacaSheet_('PengaturanWeb') || [];
+      if (web.length > 0 && web[0].Telepon) {
+        target = normalisasiNomorWA_(web[0].Telepon);
+        sumberTarget = 'Telepon Web Profil';
+      }
+    } catch (e) {}
+  }
+
+  const provider = String(props.getProperty('WA_NOTIF_PROVIDER') || 'fonnte').trim().toLowerCase();
+  const token = String(props.getProperty('WA_NOTIF_TOKEN') || '').trim();
+  const webhookUrl = String(props.getProperty('WA_NOTIF_WEBHOOK_URL') || '').trim();
+  return { aktif, target, provider, token, webhookUrl, sumberTarget };
+}
+
+function kirimPesanWhatsApp_(pesan, payloadExtra) {
+  const cfg = dapatkanKonfigurasiWA_();
+  const firstTarget = cfg.target ? cfg.target.split(',')[0] : '';
+  const waUrl = firstTarget ? ('https://wa.me/' + firstTarget + '?text=' + encodeURIComponent(pesan)) : '';
+
+  if (!cfg.aktif) {
+    return { terkirim: false, mode: 'nonaktif', target: cfg.target, alasan: 'Notifikasi WhatsApp dinonaktifkan.', waUrl: waUrl };
+  }
+  if (!cfg.target) {
+    return { terkirim: false, mode: 'no_target', target: '', alasan: 'Nomor WhatsApp tujuan belum diatur.', waUrl: '' };
+  }
+  if (!cfg.token && cfg.provider !== 'custom') {
+    return { terkirim: false, mode: 'manual', target: cfg.target, alasan: 'API Token Gateway WhatsApp belum dikonfigurasi.', waUrl: waUrl };
+  }
+
+  let endpoint = cfg.webhookUrl;
+  let fetchOpts = { method: 'post', muteHttpExceptions: true };
+
+  if (cfg.provider === 'fonnte') {
+    endpoint = 'https://api.fonnte.com/send';
+    fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = { target: cfg.target, message: pesan };
+  } else if (cfg.provider === 'wablas') {
+    endpoint = endpoint || 'https://solo.wablas.com/api/send-message';
+    fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = { phone: cfg.target, message: pesan };
+  } else {
+    if (!endpoint) {
+      return { terkirim: false, mode: 'manual', target: cfg.target, alasan: 'URL Custom Webhook WhatsApp belum diisi.', waUrl: waUrl };
+    }
+    fetchOpts.contentType = 'application/json';
+    if (cfg.token) fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = JSON.stringify(Object.assign({
+      target: cfg.target,
+      phone: cfg.target,
+      message: pesan
+    }, payloadExtra || {}));
+  }
+
+  const resp = UrlFetchApp.fetch(endpoint, fetchOpts);
+  const code = resp.getResponseCode();
+  const body = String(resp.getContentText() || '');
+  let ok = code >= 200 && code < 300;
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed && parsed.status === false) ok = false;
+  } catch (e) {}
+
+  return {
+    terkirim: ok,
+    mode: 'gateway',
+    provider: cfg.provider,
+    target: cfg.target,
+    responseCode: code,
+    detail: body.slice(0, 200),
+    waUrl: waUrl
+  };
+}
+
+function kirimNotifikasiPenarikanDividenWA_(info) {
+  const baris = [
+    '*NOTIFIKASI PENARIKAN DIVIDEN*',
+    '',
+    '*Nama Sekutu:* ' + (info.namaLengkap || '-'),
+    '*Jumlah Penarikan:* ' + formatRp_(Number(info.nominal) || 0),
+    '*Tanggal:* ' + (info.tanggal || '-'),
+    '*Metode:* ' + (info.metode || 'Transfer Bank'),
+    '*Proyek:* ' + (info.namaProyek || 'Saldo Global'),
+    '*Status:* ' + (info.status || 'Menunggu Persetujuan'),
+    '*Keterangan:* ' + (info.keterangan || '-')
+  ];
+  if (info.diprosesOleh) {
+    baris.push('*Dibantu Oleh:* ' + info.diprosesOleh);
+  }
+  const pesan = baris.join('\n');
+
+  return kirimPesanWhatsApp_(pesan, {
+    event: 'penarikan_dividen',
+    namaLengkap: info.namaLengkap || '',
+    nominal: Number(info.nominal) || 0,
+    tanggal: info.tanggal || '',
+    status: info.status || ''
+  });
+}
+
+function getKonfigurasiWA(token) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    const cfg = dapatkanKonfigurasiWA_();
+    const maskedToken = cfg.token
+      ? (cfg.token.length > 8 ? cfg.token.slice(0, 4) + '••••' + cfg.token.slice(-4) : '••••••••')
+      : '';
+    return {
+      aktif: cfg.aktif,
+      target: cfg.target,
+      provider: cfg.provider,
+      webhookUrl: cfg.webhookUrl,
+      hasToken: Boolean(cfg.token),
+      maskedToken: maskedToken,
+      sumberTarget: cfg.sumberTarget
+    };
+  });
+}
+
+function simpanKonfigurasiWA(token, data) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    const d = data || {};
+    const props = PropertiesService.getScriptProperties();
+
+    props.setProperty('WA_NOTIF_AKTIF', d.aktif === false ? 'false' : 'true');
+    const targetClean = normalisasiNomorWA_(d.target || '');
+    if (targetClean) {
+      props.setProperty('WA_NOTIF_TARGET', targetClean);
+    } else {
+      props.deleteProperty('WA_NOTIF_TARGET');
+    }
+
+    const provider = String(d.provider || 'fonnte').trim().toLowerCase();
+    props.setProperty('WA_NOTIF_PROVIDER', ['fonnte', 'wablas', 'custom'].includes(provider) ? provider : 'fonnte');
+
+    const urlClean = String(d.webhookUrl || '').trim();
+    if (urlClean) {
+      props.setProperty('WA_NOTIF_WEBHOOK_URL', urlClean);
+    } else {
+      props.deleteProperty('WA_NOTIF_WEBHOOK_URL');
+    }
+
+    const apiToken = String(d.apiToken || '').trim();
+    if (apiToken) {
+      props.setProperty('WA_NOTIF_TOKEN', apiToken);
+    } else if (d.hapusToken === true) {
+      props.deleteProperty('WA_NOTIF_TOKEN');
+    }
+
+    return { tersimpan: true };
+  });
+}
+
+function tesKirimNotifikasiWA(token) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    return kirimNotifikasiPenarikanDividenWA_({
+      namaLengkap: user.nama || 'Admin Tes',
+      nominal: 1000000,
+      tanggal: formatTglISO_(new Date()),
+      metode: 'Transfer Bank',
+      namaProyek: 'Tes Koneksi Notifikasi WA',
+      status: 'Menunggu Persetujuan',
+      keterangan: 'Pesan uji coba notifikasi penarikan dividen'
+    });
   });
 }
 
@@ -878,7 +1094,7 @@ function tolakPenarikanDividen(token, idPenarikan, alasan) {
 
     // Jika sebelumnya sudah ada ArusKas, hapus arus kasnya
     if (targetP.IDArusKas) {
-      try { hapusData_('ArusKas', targetP.IDArusKas); } catch(e) { console.error(e); }
+      try { hapusData_('ArusKas', targetP.IDArusKas); } catch(e){}
     }
 
     const ketLama = targetP.Keterangan || '';
@@ -914,7 +1130,7 @@ function hapusPenarikanDividen(token, id) {
         const matchKas = kasList.find(k => (k.Keterangan || '').includes(`[PENARIKAN_DIVIDEN:${id}]`));
         if (matchKas) hapusData_('ArusKas', matchKas.ID);
       }
-    } catch(e) { console.error(e); }
+    } catch(e){}
 
     const res = hapusData_('PenarikanDividen', id);
     try {
@@ -924,12 +1140,221 @@ function hapusPenarikanDividen(token, id) {
         delete _memCacheSheet['PembagianKeuntungan'];
       }
       sinkronisasiDividenProyekLunas_();
-    } catch(e) { console.error(e); }
+    } catch(e){}
+
+    if (!data.ID && res) {
+      try {
+        const namaPenerimaWA = namaSekutu || namaLengkapPengaju;
+        const diprosesOlehAdmin = (isAdmin && namaLengkapPengaju && namaLengkapPengaju !== namaPenerimaWA) ? namaLengkapPengaju : '';
+        res.waNotif = kirimNotifikasiPenarikanDividenWA_({
+          namaLengkap: namaPenerimaWA,
+          diprosesOleh: diprosesOlehAdmin,
+          nominal: nom,
+          tanggal: tgl,
+          metode: payload.MetodePenyaluran,
+          namaProyek: payload.NamaProyek,
+          status: statusPenarikan,
+          keterangan: payload.Keterangan
+        });
+      } catch (eWa) {
+        res.waNotif = { terkirim: false, alasan: String((eWa && eWa.message) || eWa || 'Gagal mengirim WA') };
+      }
+    }
 
     bersihkanCacheSheet_('PenarikanDividen');
     bersihkanCacheSheet_('ArusKas');
     bersihkanCacheSheet_('PembagianKeuntungan');
     return res;
+  });
+}
+
+function normalisasiNomorWA_(raw) {
+  const parts = String(raw || '').split(/[,;\n]+/).map(s => {
+    let digits = s.replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    return digits;
+  }).filter(Boolean);
+  return parts.join(',');
+}
+
+function dapatkanKonfigurasiWA_() {
+  const props = PropertiesService.getScriptProperties();
+  const aktifRaw = String(props.getProperty('WA_NOTIF_AKTIF') || 'true').trim().toLowerCase();
+  const aktif = aktifRaw !== 'false';
+  let target = normalisasiNomorWA_(props.getProperty('WA_NOTIF_TARGET') || '');
+  let sumberTarget = 'Pengaturan Notifikasi WA';
+
+  if (!target) {
+    try {
+      const web = bacaSheet_('PengaturanWeb') || [];
+      if (web.length > 0 && web[0].Telepon) {
+        target = normalisasiNomorWA_(web[0].Telepon);
+        sumberTarget = 'Telepon Web Profil';
+      }
+    } catch (e) {}
+  }
+
+  const provider = String(props.getProperty('WA_NOTIF_PROVIDER') || 'fonnte').trim().toLowerCase();
+  const token = String(props.getProperty('WA_NOTIF_TOKEN') || '').trim();
+  const webhookUrl = String(props.getProperty('WA_NOTIF_WEBHOOK_URL') || '').trim();
+  return { aktif, target, provider, token, webhookUrl, sumberTarget };
+}
+
+function kirimPesanWhatsApp_(pesan, payloadExtra) {
+  const cfg = dapatkanKonfigurasiWA_();
+  const firstTarget = cfg.target ? cfg.target.split(',')[0] : '';
+  const waUrl = firstTarget ? ('https://wa.me/' + firstTarget + '?text=' + encodeURIComponent(pesan)) : '';
+
+  if (!cfg.aktif) {
+    return { terkirim: false, mode: 'nonaktif', target: cfg.target, alasan: 'Notifikasi WhatsApp dinonaktifkan.', waUrl: waUrl };
+  }
+  if (!cfg.target) {
+    return { terkirim: false, mode: 'no_target', target: '', alasan: 'Nomor WhatsApp tujuan belum diatur.', waUrl: '' };
+  }
+  if (!cfg.token && cfg.provider !== 'custom') {
+    return { terkirim: false, mode: 'manual', target: cfg.target, alasan: 'API Token Gateway WhatsApp belum dikonfigurasi.', waUrl: waUrl };
+  }
+
+  let endpoint = cfg.webhookUrl;
+  let fetchOpts = { method: 'post', muteHttpExceptions: true };
+
+  if (cfg.provider === 'fonnte') {
+    endpoint = 'https://api.fonnte.com/send';
+    fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = { target: cfg.target, message: pesan };
+  } else if (cfg.provider === 'wablas') {
+    endpoint = endpoint || 'https://solo.wablas.com/api/send-message';
+    fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = { phone: cfg.target, message: pesan };
+  } else {
+    if (!endpoint) {
+      return { terkirim: false, mode: 'manual', target: cfg.target, alasan: 'URL Custom Webhook WhatsApp belum diisi.', waUrl: waUrl };
+    }
+    fetchOpts.contentType = 'application/json';
+    if (cfg.token) fetchOpts.headers = { Authorization: cfg.token };
+    fetchOpts.payload = JSON.stringify(Object.assign({
+      target: cfg.target,
+      phone: cfg.target,
+      message: pesan
+    }, payloadExtra || {}));
+  }
+
+  const resp = UrlFetchApp.fetch(endpoint, fetchOpts);
+  const code = resp.getResponseCode();
+  const body = String(resp.getContentText() || '');
+  let ok = code >= 200 && code < 300;
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed && parsed.status === false) ok = false;
+  } catch (e) {}
+
+  return {
+    terkirim: ok,
+    mode: 'gateway',
+    provider: cfg.provider,
+    target: cfg.target,
+    responseCode: code,
+    detail: body.slice(0, 200),
+    waUrl: waUrl
+  };
+}
+
+function kirimNotifikasiPenarikanDividenWA_(info) {
+  const baris = [
+    '*NOTIFIKASI PENARIKAN DIVIDEN*',
+    '',
+    '*Nama Sekutu:* ' + (info.namaLengkap || '-'),
+    '*Jumlah Penarikan:* ' + formatRp_(Number(info.nominal) || 0),
+    '*Tanggal:* ' + (info.tanggal || '-'),
+    '*Metode:* ' + (info.metode || 'Transfer Bank'),
+    '*Proyek:* ' + (info.namaProyek || 'Saldo Global'),
+    '*Status:* ' + (info.status || 'Menunggu Persetujuan'),
+    '*Keterangan:* ' + (info.keterangan || '-')
+  ];
+  if (info.diprosesOleh) {
+    baris.push('*Dibantu Oleh:* ' + info.diprosesOleh);
+  }
+  const pesan = baris.join('\n');
+
+  return kirimPesanWhatsApp_(pesan, {
+    event: 'penarikan_dividen',
+    namaLengkap: info.namaLengkap || '',
+    nominal: Number(info.nominal) || 0,
+    tanggal: info.tanggal || '',
+    status: info.status || ''
+  });
+}
+
+function getKonfigurasiWA(token) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    const cfg = dapatkanKonfigurasiWA_();
+    const maskedToken = cfg.token
+      ? (cfg.token.length > 8 ? cfg.token.slice(0, 4) + '••••' + cfg.token.slice(-4) : '••••••••')
+      : '';
+    return {
+      aktif: cfg.aktif,
+      target: cfg.target,
+      provider: cfg.provider,
+      webhookUrl: cfg.webhookUrl,
+      hasToken: Boolean(cfg.token),
+      maskedToken: maskedToken,
+      sumberTarget: cfg.sumberTarget
+    };
+  });
+}
+
+function simpanKonfigurasiWA(token, data) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    const d = data || {};
+    const props = PropertiesService.getScriptProperties();
+
+    props.setProperty('WA_NOTIF_AKTIF', d.aktif === false ? 'false' : 'true');
+    const targetClean = normalisasiNomorWA_(d.target || '');
+    if (targetClean) {
+      props.setProperty('WA_NOTIF_TARGET', targetClean);
+    } else {
+      props.deleteProperty('WA_NOTIF_TARGET');
+    }
+
+    const provider = String(d.provider || 'fonnte').trim().toLowerCase();
+    props.setProperty('WA_NOTIF_PROVIDER', ['fonnte', 'wablas', 'custom'].includes(provider) ? provider : 'fonnte');
+
+    const urlClean = String(d.webhookUrl || '').trim();
+    if (urlClean) {
+      props.setProperty('WA_NOTIF_WEBHOOK_URL', urlClean);
+    } else {
+      props.deleteProperty('WA_NOTIF_WEBHOOK_URL');
+    }
+
+    const apiToken = String(d.apiToken || '').trim();
+    if (apiToken) {
+      props.setProperty('WA_NOTIF_TOKEN', apiToken);
+    } else if (d.hapusToken === true) {
+      props.deleteProperty('WA_NOTIF_TOKEN');
+    }
+
+    return { tersimpan: true };
+  });
+}
+
+function tesKirimNotifikasiWA(token) {
+  return respon(() => {
+    const user = cekSesi(token);
+    wajibAdmin(user.role);
+    return kirimNotifikasiPenarikanDividenWA_({
+      namaLengkap: user.nama || 'Admin Tes',
+      nominal: 1000000,
+      tanggal: formatTglISO_(new Date()),
+      metode: 'Transfer Bank',
+      namaProyek: 'Tes Koneksi Notifikasi WA',
+      status: 'Menunggu Persetujuan',
+      keterangan: 'Pesan uji coba notifikasi penarikan dividen'
+    });
   });
 }
 // ===== AKHIR BLOK: M5B_PENARIKAN_DIVIDEN =====
@@ -1198,10 +1623,10 @@ function updateProfilSaya(token, data) {
       exp: Date.now() + (30 * 24 * 60 * 60 * 1000)
     };
     const tokenBaru = buatSignedToken_(sessionData);
-    try { CacheService.getScriptCache().put(tokenBaru, JSON.stringify(sessionData), 21600); } catch(e) { console.error(e); }
+    try { CacheService.getScriptCache().put(tokenBaru, JSON.stringify(sessionData), 21600); } catch(e){}
 
-    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
+    try { sinkronisasiPenggunaSekutu_(); } catch(e){}
+    try { sinkronisasiDividenProyekLunas_(); } catch(e){}
 
     return {
       token: tokenBaru,

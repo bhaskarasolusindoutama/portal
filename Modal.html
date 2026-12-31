@@ -276,12 +276,18 @@
                 <div style="font-size: 28px; margin-bottom: 4px;">📷</div>
                 <div class="text-sm font-semibold" style="color: #334155;">Pilih Foto Proyek</div>
                 <div class="text-xs text-redup mb-2">JPG, PNG, atau WEBP (Otomatis dioptimasi untuk Landing Page)</div>
-                <button type="button" class="btn btn-outline btn-sm flex-center gap-1 mx-auto" onclick="document.getElementById('proyek-foto-file').click()" style="margin: 0 auto;">
-                  <svg style="width: 14px; height: 14px;"><use href="#icon-image"></use></svg>
-                  <span>Pilih Gambar dari Perangkat</span>
-                </button>
+                <div class="flex-center gap-2" style="flex-wrap: wrap; justify-content: center;">
+                  <div class="btn btn-outline btn-sm flex-center gap-1" style="position: relative; overflow: hidden; cursor: pointer; margin: 0;">
+                    <svg style="width: 14px; height: 14px; pointer-events: none;"><use href="#icon-image"></use></svg>
+                    <span style="pointer-events: none;">Pilih Gambar</span>
+                    <input type="file" id="proyek-foto-file" accept="image/*" onchange="handlePilihFotoProyek(event)" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; z-index: 2;">
+                  </div>
+                  <div class="btn btn-outline btn-sm flex-center gap-1" style="position: relative; overflow: hidden; cursor: pointer; margin: 0;">
+                    <span style="pointer-events: none;">📸 Buka Kamera</span>
+                    <input type="file" id="proyek-foto-kamera" accept="image/*" capture="environment" onchange="handlePilihFotoProyek(event)" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; z-index: 2;">
+                  </div>
+                </div>
               </div>
-              <input type="file" id="proyek-foto-file" accept="image/*" style="display: none;" onchange="handlePilihFotoProyek(event)">
             </div>
             
             <div class="mt-2 text-xs text-redup">
@@ -802,7 +808,7 @@
             </div>
             <div class="form-group mb-1">
               <label>Status Ketersediaan</label>
-              <select id="persediaan-status" class="input" required>
+              <select id="persediaan-status" class="input" required onchange="ubahStatusPersediaan()">
                 <option value="Tersedia">Tersedia (Aman)</option>
                 <option value="Menipis">Menipis (Perlu Restok)</option>
                 <option value="Habis">Habis (Kosong)</option>
@@ -1198,6 +1204,179 @@
           <button type="submit" class="btn btn-utama" id="btn-simpan-user">Simpan Pengguna</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Pengaturan Gemini API (Admin Only) -->
+  <div id="modal-ai-config" class="modal-backdrop sembunyi">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu">Pengaturan Gemini API (Admin)</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-ai-config')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-ai-config" onsubmit="simpanConfigAI(event)">
+        <div class="modal-body">
+          <div class="kartu p-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+            <div class="text-xs text-redup font-bold">STATUS API KEY SAAT INI</div>
+            <div class="text-sm font-semibold mt-1" id="ai-config-status-text">Memeriksa...</div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-bold text-sm">Gemini API Key (Mendukung Banyak API Key)</label>
+            <textarea id="ai-config-apikey" class="input mt-1" rows="3" placeholder="Tempel 1 atau beberapa Gemini API Key (AIza...), pisahkan dengan baris baru (Enter) atau koma" autocomplete="off" style="font-family: monospace; font-size: 12px;"></textarea>
+            <small class="text-redup text-xs mt-1" style="display: block;">
+              Bisa memasukkan <strong>lebih dari 1 API Key</strong> (1 key per baris) agar sistem otomatis berpindah ke API Key cadangan bila kuota habis. Kosongkan jika hanya ingin mengganti model. Buat key di <code>aistudio.google.com/apikey</code>.
+            </small>
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-bold text-sm">Model Gemini</label>
+            <select id="ai-config-model" class="input mt-1">
+              <option value="auto">Otomatis Pilih Model Kompatibel Terbaik (Rekomendasi)</option>
+            </select>
+            <small class="text-redup text-xs mt-1" style="display: block;">Hanya model yang kompatibel dan aktif pada API Key Anda yang akan ditampilkan.</small>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="btn btn-danger btn-sm sembunyi" id="btn-hapus-apikey-ai" onclick="hapusConfigKeyAI()">Hapus API Key</button>
+          <div class="flex-center gap-2" style="margin-left: auto;">
+            <button type="button" class="btn btn-outline" onclick="tutupModal('modal-ai-config')">Batal</button>
+            <button type="submit" class="btn btn-utama" id="btn-simpan-config-ai">Simpan Konfigurasi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Penjelasan & Rincian Kartu Keuangan Dashboard -->
+  <div id="modal-info-kartu-dash" class="modal-backdrop sembunyi" onclick="if (event.target === this) tutupModal('modal-info-kartu-dash')">
+    <div class="modal modal-md" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="info-kartu-judul">Penjelasan Keuangan</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-info-kartu-dash')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body" id="info-kartu-body"></div>
+      <div class="modal-footer" id="info-kartu-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <button type="button" class="btn btn-outline" onclick="tutupModal('modal-info-kartu-dash')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Detail Log Aktivitas -->
+  <div id="modal-detail-log" class="modal-backdrop sembunyi" onclick="if (event.target === this) tutupModal('modal-detail-log')">
+    <div class="modal modal-lg" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu">Detail Log Aktivitas</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-detail-log')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <div class="modal-body" id="detail-log-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-utama" onclick="tutupModal('modal-detail-log')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Upload / Ubah Dokumen Proposal Penawaran (Admin Only) -->
+  <div id="modal-proposal" class="modal-backdrop sembunyi">
+    <div class="modal modal-md" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 class="judul-kartu" id="modal-proposal-judul">Upload Proposal Penawaran</h3>
+        <button type="button" class="btn-icon" onclick="tutupModal('modal-proposal')"><svg><use href="#icon-x"></use></svg></button>
+      </div>
+      <form id="form-proposal" onsubmit="simpanProposal(event)">
+        <div class="modal-body">
+          <input type="hidden" id="proposal-id">
+          <div class="grid grid-2 gap-3 mb-3">
+            <div class="form-group mb-0">
+              <label>ID Proposal <span class="text-xs text-redup">(Otomatis)</span></label>
+              <input type="text" id="proposal-no" class="input" readonly style="background: #F1F5F9; color: #475569; font-weight: 600; cursor: not-allowed;" placeholder="Terisi otomatis">
+            </div>
+            <div class="form-group mb-0">
+              <label>Tanggal Upload <span class="text-bahaya">*</span></label>
+              <input type="date" id="proposal-tgl" class="input" required>
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Judul Proposal <span class="text-bahaya">*</span></label>
+            <input type="text" id="proposal-judul" class="input" placeholder="Contoh: Proposal Pengadaan Server &amp; Infrastruktur Jaringan" required>
+          </div>
+
+          <div class="grid grid-2 gap-3 mb-3">
+            <div class="form-group mb-0">
+              <label>Kategori</label>
+              <select id="proposal-kategori" class="input">
+                <option value="Pengadaan & Jasa">Pengadaan &amp; Jasa</option>
+                <option value="Infrastruktur IT & Jaringan">Infrastruktur IT &amp; Jaringan</option>
+                <option value="Pengembangan Software">Pengembangan Software</option>
+                <option value="Maintenance & Support">Maintenance &amp; Support</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group mb-0">
+              <label>Status</label>
+              <select id="proposal-status" class="input">
+                <option value="Aktif" selected>Aktif</option>
+                <option value="Tidak Aktif">Tidak Aktif</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>File Dokumen Proposal <span class="text-bahaya" id="proposal-file-wajib-bintang">*</span></label>
+            <div id="proposal-file-existing" class="kartu p-2 mb-2 sembunyi" style="background: #EFF6FF; border: 1px solid #BFDBFE; font-size: 12px;"></div>
+            <div style="position: relative; border: 2px dashed #CBD5E1; border-radius: 10px; padding: 18px 14px; text-align: center; background: #F8FAFC; transition: border-color 0.2s;">
+              <input type="file" id="proposal-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" onchange="pilihFileProposal(event)" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2;">
+              <div style="pointer-events: none;">
+                <svg style="width: 28px; height: 28px; color: #2563EB; margin: 0 auto 6px;"><use href="#icon-upload"></use></svg>
+                <div class="font-bold text-sm" style="color: #1E293B;">Ketuk / Klik untuk Pilih Dokumen Proposal</div>
+                <div class="text-xs text-redup mt-1">Mendukung PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, JPG, PNG (Maks. 15 MB via Drive / 3 MB via Sheet)</div>
+              </div>
+            </div>
+            <div id="proposal-file-preview" class="kartu p-2 mt-2 sembunyi" style="background: #ECFDF5; border: 1px solid #A7F3D0; font-size: 12px;"></div>
+          </div>
+
+          <div class="form-group mb-0">
+            <label>Keterangan / Ruang Lingkup Penawaran</label>
+            <textarea id="proposal-ket" class="input" rows="2" placeholder="Catatan lingkup penawaran, uraian pekerjaan, atau keterangan tambahan..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="tutupModal('modal-proposal')">Batal</button>
+          <button type="submit" class="btn btn-utama" id="btn-simpan-proposal">Simpan &amp; Upload Proposal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Pratinjau & Download Dokumen Proposal (Semua User) -->
+  <div id="modal-preview-proposal" class="modal-backdrop sembunyi" onclick="if (event.target === this) tutupPreviewProposal()">
+    <div class="modal modal-lg" style="max-width: 920px; width: 95vw; height: 90vh;">
+      <div class="modal-header" style="flex-wrap: wrap; gap: 10px;">
+        <div class="flex-center gap-2" style="min-width: 0; flex: 1; justify-content: flex-start;">
+          <h3 class="judul-kartu" id="preview-proposal-judul" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Pratinjau Dokumen Proposal</h3>
+          <span id="preview-proposal-status" style="flex-shrink: 0;"></span>
+        </div>
+        <div class="flex-center gap-2" style="flex-wrap: wrap;">
+          <div class="flex-center gap-1 sembunyi" id="preview-proposal-zoom-wrap">
+            <button type="button" class="btn btn-outline btn-sm" onclick="ubahZoomPreviewPdf(-0.2)" title="Perkecil">−</button>
+            <span class="text-xs font-bold" id="preview-proposal-zoom-label" style="min-width: 42px; text-align: center;">100%</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="ubahZoomPreviewPdf(0.2)" title="Perbesar">+</button>
+          </div>
+          <button type="button" class="btn btn-utama btn-sm flex-center" id="btn-download-modal-preview" onclick="unduhDariModalPreviewProposal()" title="Download Dokumen" aria-label="Download Dokumen" style="padding: 6px 10px;">
+            <svg style="width: 16px; height: 16px;"><use href="#icon-download"></use></svg>
+          </button>
+          <button type="button" class="btn-icon" onclick="tutupPreviewProposal()" title="Tutup" aria-label="Tutup"><svg><use href="#icon-x"></use></svg></button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding: 10px 14px; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 0;">
+        <div id="preview-proposal-viewer" style="flex: 1; min-height: 0; width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: #E2E8F0; border: 1px solid #CBD5E1; border-radius: 10px; padding: 14px; text-align: center; cursor: grab; user-select: none;">
+          <div class="text-redup py-5">Memuat pratinjau dokumen...</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="tutupPreviewProposal()">Tutup</button>
+      </div>
     </div>
   </div>
 

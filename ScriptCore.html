@@ -44,6 +44,8 @@ let dataAsetCache = [];
 let dataPersediaanCache = [];
 let dataUserCache = [];
 let dataProfilCache = null;
+let dataLogAktivitasCache = [];
+let dataProposalCache = [];
 // =====================================
 
 
@@ -199,8 +201,8 @@ function parseNominal(val) {
         const parts = s.split('.');
         if (parts.length > 2) {
             s = s.replace(/\./g, '');
-        } else if (parts.length === 2 && parts[1] === '000') {
-            s = parts[0] + '000';
+        } else if (parts.length === 2 && /^\d{3}$/.test(parts[1]) && parts[0].length >= 1 && parts[0].length <= 3) {
+            s = parts[0] + parts[1];
         }
     }
 
@@ -208,6 +210,115 @@ function parseNominal(val) {
     if (isNaN(num)) return 0;
     return isNeg ? -Math.abs(num) : num;
 }
+
+const DAFTAR_ID_INPUT_NOMINAL = new Set([
+    'belanja-harga-satuan', 'belanja-nominal',
+    'proyek-nilai',
+    'kas-harga-satuan', 'kas-nom',
+    'modal-nominal',
+    'penarikan-dividen-nominal',
+    'pajak-nominal',
+    'aset-harga',
+    'persediaan-harga'
+]);
+
+function isInputNominal(el) {
+    if (!el || el.tagName !== 'INPUT') return false;
+    if (el.id && DAFTAR_ID_INPUT_NOMINAL.has(el.id)) return true;
+    return el.classList.contains('item-harga') || el.classList.contains('input-nominal');
+}
+
+function formatAngkaInput(angka) {
+    if (angka === '' || angka === null || angka === undefined) return '';
+    const num = typeof angka === 'number' ? angka : parseNominal(angka);
+    if (isNaN(num)) return '';
+    const isNeg = num < 0;
+    const rounded = Math.round(Math.abs(num) * 10000) / 10000;
+    const parts = String(rounded).split('.');
+    const intFormatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const decPart = parts[1] ? ',' + parts[1] : '';
+    return (isNeg ? '-' : '') + intFormatted + decPart;
+}
+
+function formatElemenInputNominal(el) {
+    if (!el) return;
+    const raw = String(el.value || '');
+    if (!raw) return;
+
+    const selStart = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
+    const prefix = raw.slice(0, selStart);
+    const tokenSebelumKursor = (prefix.match(/[0-9,]/g) || []).length;
+
+    // Bersihkan karakter selain angka & koma; izinkan maksimal 1 koma desimal
+    let clean = raw.replace(/[^0-9,]/g, '');
+    if (!clean) {
+        el.value = '';
+        return;
+    }
+
+    const firstComma = clean.indexOf(',');
+    let intPart = '';
+    let decPart = '';
+    let hasComma = false;
+
+    if (firstComma !== -1) {
+        hasComma = true;
+        intPart = clean.slice(0, firstComma).replace(/,/g, '');
+        decPart = clean.slice(firstComma + 1).replace(/,/g, '').slice(0, 4);
+    } else {
+        intPart = clean;
+    }
+
+    if (intPart.length > 1) {
+        intPart = intPart.replace(/^0+/, '') || '0';
+    } else if (!intPart && hasComma) {
+        intPart = '0';
+    }
+
+    const intFormatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const formatted = intFormatted + (hasComma ? ',' + decPart : '');
+
+    if (el.value !== formatted) {
+        el.value = formatted;
+        // Kembalikan posisi kursor sesuai jumlah digit/koma sebelum kursor
+        let pos = 0;
+        let seen = 0;
+        while (pos < formatted.length && seen < tokenSebelumKursor) {
+            if (/[0-9,]/.test(formatted[pos])) seen++;
+            pos++;
+        }
+        try { el.setSelectionRange(pos, pos); } catch (e) { }
+    }
+}
+
+function formatSemuaInputNominalDi(containerEl) {
+    if (!containerEl || !containerEl.querySelectorAll) return;
+    containerEl.querySelectorAll('input').forEach(inp => {
+        if (!isInputNominal(inp)) return;
+        const val = String(inp.value || '').trim();
+        if (!val) return;
+        const num = parseNominal(val);
+        inp.value = formatAngkaInput(num);
+    });
+}
+
+document.addEventListener('input', function (e) {
+    if (isInputNominal(e.target)) {
+        formatElemenInputNominal(e.target);
+    }
+}, true);
+
+document.addEventListener('blur', function (e) {
+    if (isInputNominal(e.target)) {
+        const val = String(e.target.value || '').trim();
+        if (!val) return;
+        if (val.endsWith(',')) {
+            e.target.value = val.slice(0, -1);
+        }
+        const num = parseNominal(e.target.value);
+        e.target.value = formatAngkaInput(num);
+    }
+}, true);
 
 function formatRp(angka) {
     const num = typeof angka === 'number' ? angka : parseNominal(angka);
@@ -260,12 +371,16 @@ function kompresGambar(file, maxWidth = 800, quality = 0.72) {
     });
 }
 
+let _toastTimer = null;
 function tampilToast(pesan, tipe = 'info') {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     toast.textContent = pesan;
     toast.style.background = tipe === 'error' ? 'var(--bahaya)' : (tipe === 'sukses' ? 'var(--sukses)' : '#1E293B');
     toast.classList.add('tampil');
-    setTimeout(() => toast.classList.remove('tampil'), 3000);
+    if (_toastTimer) clearTimeout(_toastTimer);
+    const durasi = tipe === 'error' ? 4500 : 3000;
+    _toastTimer = setTimeout(() => toast.classList.remove('tampil'), durasi);
 }
 
 function panggil(namaFungsi, ...args) {
@@ -273,8 +388,23 @@ function panggil(namaFungsi, ...args) {
     return new Promise((resolve, reject) => {
         google.script.run
             .withSuccessHandler(res => {
-                if (res.ok) resolve(res.data);
-                else { tampilToast(res.pesan, 'error'); reject(res.pesan); }
+                if (res && res.ok) {
+                    resolve(res.data);
+                } else {
+                    const pesanErr = (res && res.pesan) ? String(res.pesan) : 'Terjadi kesalahan pada server.';
+                    const isSesiInvalid = state && state.token && (
+                        pesanErr.includes('Sesi habis') ||
+                        pesanErr.includes('Sesi Anda telah berakhir') ||
+                        pesanErr.includes('direset') ||
+                        pesanErr.includes('dinonaktifkan')
+                    );
+                    if (isSesiInvalid) {
+                        eksekusiLogoutOtomatis(pesanErr, false);
+                    } else {
+                        tampilToast(pesanErr, 'error');
+                    }
+                    reject(pesanErr);
+                }
             })
             .withFailureHandler(err => {
                 tampilToast("Terjadi kesalahan koneksi.", 'error');
@@ -374,6 +504,7 @@ function bukaModal(id) {
     if (el) {
         el.classList.remove('sembunyi');
         el.style.removeProperty('display');
+        formatSemuaInputNominalDi(el);
     }
     evaluasiVisibilitasTabBar();
 }
@@ -833,8 +964,33 @@ function aturRoleTampilan() {
     });
 }
 
+function kirimLogAktivitasFrontend(modul, aksi, ringkasan, detailObj, targetId) {
+    try {
+        if (!state || !state.token) return;
+        const aksiUp = String(aksi || 'AKSI_UI').toUpperCase();
+        if (aksiUp === 'BUKA_MENU') {
+            const now = Date.now();
+            const keyMenu = String((detailObj && detailObj.menu) || ringkasan || '');
+            if (window._lastLogMenuKey === keyMenu && (now - (window._lastLogMenuTime || 0)) < 2500) {
+                return;
+            }
+            window._lastLogMenuKey = keyMenu;
+            window._lastLogMenuTime = now;
+        }
+        google.script.run
+            .withFailureHandler(() => {})
+            .catatAktivitasFrontend(state.token, {
+                modul: modul || 'Navigasi',
+                aksi: aksiUp,
+                targetId: targetId || '-',
+                ringkasan: ringkasan || aksiUp,
+                detail: detailObj || null
+            });
+    } catch (e) { }
+}
+
 function bukaMenu(idMenu, elNav) {
-    if (!isAdmin() && (idMenu === 'm11-user' || idMenu === 'm8-web')) {
+    if (!isAdmin() && (idMenu === 'm11-user' || idMenu === 'm8-web' || idMenu === 'm17-ai' || idMenu === 'm18-log')) {
         tampilToast('Akses ditolak: Menu ini khusus untuk User Admin.', 'error');
         idMenu = 'm1-dashboard';
         elNav = document.querySelector(`.nav-item[onclick*="m1-dashboard"]`);
@@ -895,8 +1051,18 @@ function bukaMenu(idMenu, elNav) {
         else if (idMenu === 'm8-web') muatWebForm();
         else if (idMenu === 'm11-user') muatUserControl();
         else if (idMenu === 'm12-profil') muatProfilSaya();
+        else if (idMenu === 'm17-ai') muatHalamanAI();
+        else if (idMenu === 'm18-log') muatLogAktivitas();
+        else if (idMenu === 'm19-proposal') muatProposal();
     } catch (errMenu) {
         console.error('Gagal memuat data menu ' + idMenu, errMenu);
+    }
+
+    if (state && state.token) {
+        const namaMenuLabel = (navItem && navItem.querySelector('span')) ? navItem.querySelector('span').textContent.trim() : idMenu;
+        setTimeout(() => {
+            kirimLogAktivitasFrontend('Navigasi', 'BUKA_MENU', 'Membuka halaman ' + namaMenuLabel, { menuId: idMenu, menuNama: namaMenuLabel }, idMenu);
+        }, 1200);
     }
 }
 // ===== AKHIR BLOK: SCRIPT_CORE =====
@@ -906,6 +1072,65 @@ const BATAS_WAKTU_INAKTIF_MS = 30 * 60 * 1000; // 30 Menit (1.800.000 ms)
 let waktuAktivitasTerakhir = Date.now();
 let timerPengecekInaktif = null;
 let lastThrottleActivityTime = 0;
+
+const INTERVAL_HEARTBEAT_MS = 60 * 1000; // Heartbeat 60 detik menjaga TTL sesi 3 menit di server
+let timerHeartbeatSesi = null;
+let lastHeartbeatSentAt = 0;
+let visibilityHeartbeatTerpasang = false;
+
+function kirimHeartbeatSesi(paksa = false) {
+    if (!state || !state.token) return;
+    const storedLast = Number(localStorage.getItem('cv_last_activity')) || waktuAktivitasTerakhir;
+    if ((Date.now() - storedLast) >= BATAS_WAKTU_INAKTIF_MS) return;
+
+    const now = Date.now();
+    if (!paksa && (now - lastHeartbeatSentAt) < 45000) return;
+    lastHeartbeatSentAt = now;
+
+    try {
+        google.script.run
+            .withSuccessHandler(res => {
+                if (res && !res.ok) {
+                    const msg = String(res.pesan || '');
+                    if (state && state.token && (
+                        msg.includes('Sesi habis') ||
+                        msg.includes('Sesi Anda telah berakhir') ||
+                        msg.includes('direset') ||
+                        msg.includes('dinonaktifkan')
+                    )) {
+                        eksekusiLogoutOtomatis(msg, false);
+                    }
+                }
+            })
+            .withFailureHandler(() => {})
+            .heartbeatSesi(state.token);
+    } catch (e) {}
+}
+
+function mulaiHeartbeatSesi() {
+    if (timerHeartbeatSesi) clearInterval(timerHeartbeatSesi);
+    if (!state || !state.token) return;
+    lastHeartbeatSentAt = Date.now();
+    timerHeartbeatSesi = setInterval(() => {
+        kirimHeartbeatSesi(false);
+    }, INTERVAL_HEARTBEAT_MS);
+
+    if (!visibilityHeartbeatTerpasang) {
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && state && state.token) {
+                kirimHeartbeatSesi(false);
+            }
+        });
+        visibilityHeartbeatTerpasang = true;
+    }
+}
+
+function hentikanHeartbeatSesi() {
+    if (timerHeartbeatSesi) {
+        clearInterval(timerHeartbeatSesi);
+        timerHeartbeatSesi = null;
+    }
+}
 
 function catatAktivitasPengguna() {
     const now = Date.now();
@@ -933,7 +1158,7 @@ function inisialisasiPemantauAktivitas() {
         if (e.key === 'cv_last_activity' && e.newValue) {
             waktuAktivitasTerakhir = Number(e.newValue) || Date.now();
         } else if (e.key === 'cv_token' && !e.newValue && state.token) {
-            eksekusiLogoutOtomatis('Akun Anda telah keluar dari sesi.');
+            eksekusiLogoutOtomatis('Akun Anda telah keluar dari sesi.', false);
         }
     });
 
@@ -953,7 +1178,14 @@ function inisialisasiPemantauAktivitas() {
     }, 15000);
 }
 
-function eksekusiLogoutOtomatis(pesan = 'Sesi Anda telah berakhir karena tidak ada aktivitas selama 30 menit. Silakan login kembali.') {
+function eksekusiLogoutOtomatis(pesan = 'Sesi Anda telah berakhir karena tidak ada aktivitas selama 30 menit. Silakan login kembali.', panggilServer = true) {
+    hentikanHeartbeatSesi();
+    const tokenLama = (state && state.token) || localStorage.getItem('cv_token');
+    if (panggilServer && tokenLama) {
+        try {
+            google.script.run.withFailureHandler(() => {}).logout(tokenLama, 'auto_timeout');
+        } catch (e) {}
+    }
     state.token = null; 
     state.role = null; 
     state.nama = null;
@@ -1012,6 +1244,7 @@ window.onload = async () => {
         state.token = savedToken;
         state.role = state.role || localStorage.getItem('cv_role');
         state.nama = state.nama || localStorage.getItem('cv_nama');
+        mulaiHeartbeatSesi();
 
         // Buka langsung aplikasi tanpa kedip
         tampilHalaman('halaman-app');
@@ -1038,9 +1271,8 @@ window.onload = async () => {
                 }
             } catch (e) {
                 const pesanErr = String(e || '');
-                if (pesanErr.includes('Sesi habis') || pesanErr.includes('Unauthenticated') || pesanErr.includes('ditolak')) {
-                    tampilToast('Sesi Anda telah kedaluwarsa, silakan masuk kembali.', 'info');
-                    prosesLogout(true);
+                if (pesanErr.includes('Sesi habis') || pesanErr.includes('Sesi Anda telah berakhir') || pesanErr.includes('direset') || pesanErr.includes('dinonaktifkan') || pesanErr.includes('Unauthenticated') || pesanErr.includes('ditolak')) {
+                    eksekusiLogoutOtomatis('Sesi Anda telah kedaluwarsa atau direset, silakan masuk kembali.', false);
                 } else {
                     console.warn('Verifikasi sesi offline/lambat sementara:', e);
                 }
@@ -1214,6 +1446,7 @@ async function prosesLogin(e) {
         localStorage.setItem('cv_nama', res.nama);
         sessionStorage.setItem('token', res.token);
         catatAktivitasPengguna();
+        mulaiHeartbeatSesi();
         
         setUserInfoUI(res.nama, res.role);
         aturRoleTampilan();
@@ -1254,8 +1487,15 @@ function prosesLogout(tanpaKonfirmasi = false) {
 }
 
 function eksekusiLogout() {
+    hentikanHeartbeatSesi();
     tutupModal('modal-logout');
     tutupModal('modal-konfirmasi-umum');
+    const tokenLama = (state && state.token) || localStorage.getItem('cv_token');
+    if (tokenLama) {
+        try {
+            google.script.run.withFailureHandler(() => {}).logout(tokenLama, 'manual');
+        } catch (e) {}
+    }
     state.token = null; state.role = null; state.nama = null;
     localStorage.removeItem('cv_token');
     localStorage.removeItem('cv_role');
@@ -1317,7 +1557,7 @@ window.confirm = function(pesan) {
 
 // Pusat Sinkronisasi & Invalidasi Cache Global: dipanggil setiap ada Tambah, Ubah, atau Hapus data
 function segarkanSemuaCacheDanTampilan(modulPemicu = '') {
-    // 1. Reset seluruh timestamp cache ke 0 agar data baru selalu diambil dari server
+    // 1. Reset seluruh timestamp cache & array cache lokal agar menu sinkron selalu memuat data terbaru
     if (typeof lastKasFetchTime !== 'undefined') lastKasFetchTime = 0;
     if (typeof lastProyekFetchTime !== 'undefined') lastProyekFetchTime = 0;
     if (typeof lastModalFetchTime !== 'undefined') lastModalFetchTime = 0;
@@ -1334,7 +1574,28 @@ function segarkanSemuaCacheDanTampilan(modulPemicu = '') {
     if (typeof lastAktifFetchTime !== 'undefined') lastAktifFetchTime = 0;
     if (typeof lastWebFetchTime !== 'undefined') lastWebFetchTime = 0;
     if (typeof lastDashboardFetchTime !== 'undefined') lastDashboardFetchTime = 0;
+    if (typeof lastLogFetchTime !== 'undefined') lastLogFetchTime = 0;
+    if (typeof lastProposalFetchTime !== 'undefined') lastProposalFetchTime = 0;
+
+    if (typeof dataKasCache !== 'undefined') dataKasCache = [];
+    if (typeof dataProyekCache !== 'undefined') dataProyekCache = [];
+    if (typeof dataModalCache !== 'undefined') dataModalCache = [];
+    if (typeof dataPajakCache !== 'undefined') dataPajakCache = [];
+    if (typeof dataInvoiceCache !== 'undefined') dataInvoiceCache = [];
+    if (typeof dataDividenCache !== 'undefined') dataDividenCache = [];
+    if (typeof dataPenarikanDividenCache !== 'undefined') dataPenarikanDividenCache = [];
+    if (typeof dataOperasionalCache !== 'undefined') dataOperasionalCache = [];
+    if (typeof dataAsetCache !== 'undefined') dataAsetCache = [];
+    if (typeof dataPersediaanCache !== 'undefined') dataPersediaanCache = [];
+    if (typeof dataMutasiPersediaanCache !== 'undefined') dataMutasiPersediaanCache = [];
+    if (typeof dataUserCache !== 'undefined') dataUserCache = [];
+    if (typeof dataProfilCache !== 'undefined') dataProfilCache = null;
+    if (typeof dataSekutuPasifCache !== 'undefined') dataSekutuPasifCache = [];
+    if (typeof dataSekutuAktifCache !== 'undefined') dataSekutuAktifCache = [];
+    if (typeof dataSekutuCache !== 'undefined') dataSekutuCache = [];
+    if (typeof dataLogCache !== 'undefined') dataLogCache = [];
     if (typeof cacheResDashboard !== 'undefined') cacheResDashboard = null;
+    if (typeof cacheDataDashboard !== 'undefined') cacheDataDashboard = null;
 
     // 2. Bersihkan fokus dan pastikan tab bar / semua tombol mobile tidak terblokir
     if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -1367,6 +1628,7 @@ function segarkanSemuaCacheDanTampilan(modulPemicu = '') {
             else if ((activeMenuId === 'm2-sekutuaktif' || activeMenuId === 'm2-sekutu2') && typeof muatSekutuAktif === 'function') muatSekutuAktif(true);
             else if (activeMenuId === 'm11-user' && typeof muatUserControl === 'function') muatUserControl(true);
             else if (activeMenuId === 'm12-profil' && typeof muatProfilSaya === 'function') muatProfilSaya(true);
+            else if (activeMenuId === 'm19-proposal' && typeof muatProposal === 'function') muatProposal(true);
         } catch(eMenu) {
             console.error('Gagal segarkan menu aktif:', eMenu);
         }
@@ -1405,6 +1667,14 @@ async function eksekusiHapusDataMaster() {
             dataAsetCache = dataAsetCache.filter(x => x.ID !== state.itemHapusId);
         } else if (state.tipeHapus === 'Persediaan' && dataPersediaanCache) {
             dataPersediaanCache = dataPersediaanCache.filter(x => x.ID !== state.itemHapusId);
+        } else if (state.tipeHapus === 'Proposal' && dataProposalCache) {
+            dataProposalCache = dataProposalCache.filter(x => x.ID !== state.itemHapusId);
+            if (typeof cacheFileProposalMem !== 'undefined') delete cacheFileProposalMem[state.itemHapusId];
+            if (typeof simpanCacheProposalLokal === 'function') simpanCacheProposalLokal(dataProposalCache);
+            if (typeof lastProposalFetchTime !== 'undefined') lastProposalFetchTime = Date.now();
+            if (typeof saringProposal === 'function') saringProposal();
+            evaluasiVisibilitasTabBar();
+            return;
         } else if (state.tipeHapus === 'Pengguna' && dataUserCache) {
             dataUserCache = dataUserCache.filter(x => x.ID !== state.itemHapusId);
         }
@@ -1649,6 +1919,30 @@ function ubahUkuranPaging(tabelId, size) {
 
 // ===== SISTEM EKSPOR EXCEL UNIVERSAL =====
 
+function bersihkanTagSistemExcel(str) {
+    return String(str || '')
+        .replace(/\[(KAS|PROYEK|ASET|PERSEDIAAN|BELANJA|INVOICE|SEKUTU|PENARIKAN_DIVIDEN|PAJAK|SUMBER):[^\]]+\]/gi, '')
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function formatTglExcel(val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    if (!s || s === '-') return '-';
+    const mIso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (mIso) return mIso[1];
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+    return s;
+}
+
 function parseAngkaDariTeks(val) {
     if (typeof val === 'number') return val;
     if (typeof val !== 'string') return val;
@@ -1664,11 +1958,16 @@ function buatSheetDariArray2D(dataAoa) {
     if (typeof XLSX === 'undefined' || !XLSX.utils || !XLSX.utils.aoa_to_sheet) return null;
     const ws = XLSX.utils.aoa_to_sheet(dataAoa);
     const colWidths = [];
-    dataAoa.forEach(row => {
+    dataAoa.forEach((row, rIdx) => {
         row.forEach((cell, cIdx) => {
             const strVal = cell !== null && cell !== undefined ? String(cell) : '';
-            const len = Math.max(strVal.length, 10);
-            colWidths[cIdx] = Math.min(50, Math.max(colWidths[cIdx] || 10, len + 2));
+            const len = Math.max(strVal.length, 8);
+            colWidths[cIdx] = Math.min(52, Math.max(colWidths[cIdx] || 10, len + 3));
+
+            if (rIdx > 0 && cIdx > 0 && typeof cell === 'number' && isFinite(cell)) {
+                const addr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+                if (ws[addr]) ws[addr].z = '#,##0';
+            }
         });
     });
     ws['!cols'] = colWidths.map(w => ({ wch: w }));
@@ -1683,7 +1982,7 @@ function buatSheetDariDOM(tabelId) {
     const skipColIdx = new Set();
     const ths = table.querySelectorAll('thead th');
     ths.forEach((th, idx) => {
-        const txt = th.textContent.trim().replace(/\s+/g, ' ');
+        const txt = (th.textContent || '').trim().replace(/\s+/g, ' ');
         if (txt.toLowerCase() === 'aksi' || th.classList.contains('admin-only')) {
             skipColIdx.add(idx);
         } else {
@@ -1698,7 +1997,7 @@ function buatSheetDariDOM(tabelId) {
         const rowData = [];
         Array.from(tr.children).forEach((td, idx) => {
             if (skipColIdx.has(idx)) return;
-            let val = td.innerText.trim().replace(/\r?\n+/g, ' ');
+            let val = (td.textContent || '').trim().replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ');
             val = val.replace(/^[🖨️✏️🗑️📁👤🏢⭐✓⚠]\s*/, '').trim();
             val = parseAngkaDariTeks(val);
             rowData.push(val);
@@ -1706,7 +2005,540 @@ function buatSheetDariDOM(tabelId) {
         if (rowData.length > 0) rows.push(rowData);
     });
 
+    if (rows.length <= 1) return null;
     return buatSheetDariArray2D(rows);
+}
+
+async function pastikanDataEksporTersedia(kebutuhanList) {
+    const perlu = new Set(kebutuhanList || []);
+    const tasks = [];
+
+    const butuhProyek = perlu.has('proyek') || perlu.has('dividen') || perlu.has('dividen_rincian') || perlu.has('penarikan_dividen');
+    const butuhSekutu = perlu.has('sekutu') || perlu.has('modal') || perlu.has('dividen') || perlu.has('dividen_rincian') || perlu.has('penarikan_dividen');
+
+    if (butuhProyek && (!Array.isArray(dataProyekCache) || dataProyekCache.length === 0)) {
+        tasks.push(panggil('getProyek', state.token).then(res => {
+            if (Array.isArray(res)) dataProyekCache = urutkanDataTerbaru(res);
+        }));
+    }
+    if (perlu.has('aruskas') && (!Array.isArray(dataKasCache) || dataKasCache.length === 0)) {
+        tasks.push(panggil('getArusKas', state.token).then(res => {
+            if (Array.isArray(res)) dataKasCache = urutkanDataTerbaru(res, 'Tanggal');
+        }));
+    }
+    if (perlu.has('operasional') && (!dataOperasionalCache || !Array.isArray(dataOperasionalCache.daftar))) {
+        tasks.push(panggil('getPengeluaranOperasional', state.token).then(res => {
+            if (res && typeof res === 'object') dataOperasionalCache = res;
+        }));
+    }
+    if (perlu.has('invoice') && (!Array.isArray(dataInvoiceCache) || dataInvoiceCache.length === 0)) {
+        tasks.push(panggil('getInvoice', state.token).then(res => {
+            if (Array.isArray(res)) dataInvoiceCache = urutkanDataTerbaru(res, 'Tanggal');
+        }));
+    }
+    if (perlu.has('aset') && (!Array.isArray(dataAsetCache) || dataAsetCache.length === 0)) {
+        tasks.push(panggil('getAset', state.token).then(res => {
+            if (Array.isArray(res)) dataAsetCache = urutkanDataTerbaru(res, 'TanggalPerolehan');
+        }));
+    }
+    if (perlu.has('persediaan') && (!Array.isArray(dataPersediaanCache) || dataPersediaanCache.length === 0)) {
+        tasks.push(panggil('getPersediaan', state.token).then(res => {
+            if (Array.isArray(res)) dataPersediaanCache = urutkanDataTerbaru(res, 'TanggalMasuk');
+        }));
+    }
+    if (perlu.has('sekutupasif') && (!Array.isArray(dataSekutuPasifCache) || dataSekutuPasifCache.length === 0)) {
+        tasks.push(panggil('getSekutuPasif', state.token).then(res => {
+            if (Array.isArray(res)) dataSekutuPasifCache = urutkanDataTerbaru(res);
+        }));
+    }
+    if (perlu.has('sekutuaktif') && (!Array.isArray(dataSekutuAktifCache) || dataSekutuAktifCache.length === 0)) {
+        tasks.push(panggil('getSekutuAktif', state.token).then(res => {
+            if (Array.isArray(res)) dataSekutuAktifCache = urutkanDataTerbaru(res);
+        }));
+    }
+    if (butuhSekutu && (!Array.isArray(dataSekutuCache) || dataSekutuCache.length === 0)) {
+        tasks.push(panggil('getSemuaSekutu', state.token).then(res => {
+            if (Array.isArray(res)) dataSekutuCache = res;
+        }));
+    }
+    if (perlu.has('modal') && (!Array.isArray(dataModalCache) || dataModalCache.length === 0)) {
+        tasks.push(panggil('getModal', state.token).then(res => {
+            if (Array.isArray(res)) dataModalCache = urutkanDataTerbaru(res, 'Tanggal');
+        }));
+    }
+    if ((perlu.has('dividen') || perlu.has('dividen_rekap') || perlu.has('dividen_rincian')) && (!Array.isArray(dataDividenCache) || dataDividenCache.length === 0 || !Array.isArray(rekapDividenCache))) {
+        tasks.push(panggil('getDividen', state.token).then(res => {
+            if (Array.isArray(res)) {
+                dataDividenCache = urutkanDataTerbaru(res, 'Dibuat');
+                rekapDividenCache = [];
+            } else if (res && typeof res === 'object') {
+                dataDividenCache = urutkanDataTerbaru(res.daftar || [], 'Dibuat');
+                rekapDividenCache = res.rekapPenerima || [];
+                ringkasanDividenCache = res.ringkasan || null;
+            }
+        }));
+    }
+    if (perlu.has('penarikan_dividen') && (!Array.isArray(dataPenarikanDividenCache) || dataPenarikanDividenCache.length === 0)) {
+        tasks.push(panggil('getPenarikanDividen', state.token).then(res => {
+            const daftar = (res && res.daftar) ? res.daftar : (Array.isArray(res) ? res : []);
+            dataPenarikanDividenCache = urutkanDataTerbaru(daftar, 'Tanggal');
+            if (res && res.ringkasan) dataPenarikanRingkasanCache = res.ringkasan;
+        }));
+    }
+    if (perlu.has('pajak') && (!Array.isArray(dataPajakCache) || dataPajakCache.length === 0)) {
+        tasks.push(panggil('getPajak', state.token).then(res => {
+            if (Array.isArray(res)) dataPajakCache = urutkanDataTerbaru(res, 'TanggalBayar');
+        }));
+    }
+    if (perlu.has('proposal') && (!Array.isArray(dataProposalCache) || dataProposalCache.length === 0)) {
+        tasks.push(panggil('getProposal', state.token).then(res => {
+            if (Array.isArray(res)) dataProposalCache = urutkanDataTerbaru(res, 'Tanggal');
+        }));
+    }
+    if (perlu.has('user') && typeof isAdmin === 'function' && isAdmin() && (!Array.isArray(dataUserCache) || dataUserCache.length === 0)) {
+        tasks.push(panggil('getPengguna', state.token).then(res => {
+            if (Array.isArray(res)) dataUserCache = urutkanDataTerbaru(res, 'Dibuat');
+        }));
+    }
+    if (perlu.has('log_aktivitas') && typeof isAdmin === 'function' && isAdmin() && (!Array.isArray(dataLogAktivitasCache) || dataLogAktivitasCache.length === 0)) {
+        tasks.push(panggil('getLogAktivitas', state.token).then(res => {
+            const list = (res && Array.isArray(res.daftar)) ? res.daftar : (Array.isArray(res) ? res : []);
+            dataLogAktivitasCache = list;
+        }));
+    }
+    if (perlu.has('belanja_proyek') && proyekTerpilih && proyekTerpilih.ID && (!Array.isArray(dataBelanjaProyekCache) || !dataBelanjaProyekCache.some(b => b.IDProyek === proyekTerpilih.ID))) {
+        tasks.push(panggil('getBelanjaProyek', state.token, proyekTerpilih.ID).then(res => {
+            if (Array.isArray(res)) dataBelanjaProyekCache = urutkanDataTerbaru(res, 'Tanggal');
+        }));
+    }
+
+    if (tasks.length > 0) {
+        await Promise.allSettled(tasks);
+    }
+}
+
+function cariNamaSekutuEkspor(idSekutu) {
+    if (!idSekutu) return '-';
+    if (idSekutu === 'OPERASIONAL_CV') return 'Cadangan Operasional CV';
+    const semua = Array.isArray(dataSekutuCache) ? dataSekutuCache : [];
+    let s = semua.find(x => x.ID === idSekutu);
+    if (!s && Array.isArray(dataSekutuPasifCache)) s = dataSekutuPasifCache.find(x => x.ID === idSekutu);
+    if (!s && Array.isArray(dataSekutuAktifCache)) s = dataSekutuAktifCache.find(x => x.ID === idSekutu);
+    if (!s) return idSekutu;
+    const kel = s.Kelompok || s.JenisSekutu || '';
+    return kel ? `${s.NamaSekutu} (${kel})` : (s.NamaSekutu || idSekutu);
+}
+
+function bangunSheetEkspor(tipe) {
+    if (tipe === 'proyek') {
+        const list = Array.isArray(dataProyekCache) ? dataProyekCache : [];
+        const aoa = [
+            ['No', 'Nama Proyek', 'Klien', 'Nilai Kontrak (Rp)', 'Total Belanja (Rp)', 'Laba Proyek (Rp)', 'Kas Masuk (Rp)', 'Status', 'Landing Page', 'Tanggal Dibuat']
+        ];
+        list.forEach((p, idx) => {
+            const nilaiK = Number(p.NilaiKontrak) || 0;
+            const totalB = Number(p.TotalBelanja) || 0;
+            const laba = nilaiK - totalB;
+            const kasM = Number(p.TotalKasMasuk) || 0;
+            const isFeatured = p.TampilLandingPage === true || p.TampilLandingPage === 'true' || p.TampilLandingPage === 'Ya' || p.Bintang === true || p.Bintang === 'Ya';
+            aoa.push([
+                idx + 1,
+                p.NamaProyek || '-',
+                p.Klien || '-',
+                nilaiK,
+                totalB,
+                laba,
+                kasM,
+                p.Status || 'Berjalan',
+                isFeatured ? 'Ya' : 'Tidak',
+                formatTglExcel(p.Dibuat)
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-proyek');
+    }
+
+    if (tipe === 'belanja_proyek') {
+        const idP = proyekTerpilih ? proyekTerpilih.ID : '';
+        const listBelanja = (dataBelanjaProyekCache || []).filter(b => !idP || b.IDProyek === idP);
+        const aoa = [
+            ['No', 'Tanggal', 'Kategori Kebutuhan', 'Sumber Pengadaan', 'Keterangan / Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nominal (Rp)']
+        ];
+        listBelanja.forEach((b, idx) => {
+            const rawKet = b.Keterangan || b.Uraian || '-';
+            const isFromPersediaan = b.SumberBarang === 'persediaan' || rawKet.includes('[SUMBER:PERSEDIAAN]') || rawKet.includes('[PERSEDIAAN:');
+            const ket = bersihkanTagSistemExcel(rawKet);
+            const jml = Number(b.Jumlah) || (Number(b.Qty) || 1);
+            const nom = Number(b.Nominal) || 0;
+            const hargaSatuan = Number(b.HargaSatuan) || (jml > 0 ? Math.round(nom / jml) : nom);
+            aoa.push([
+                idx + 1,
+                formatTglExcel(b.Tanggal || b.Dibuat),
+                b.KategoriKebutuhan || b.Kategori || 'Material Proyek',
+                isFromPersediaan ? 'Dari Persediaan Gudang (Bebas Kas)' : 'Belanja Kas Perusahaan',
+                ket || '-',
+                jml,
+                hargaSatuan,
+                nom
+            ]);
+        });
+        return listBelanja.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-belanja-proyek');
+    }
+
+    if (tipe === 'aruskas') {
+        const list = Array.isArray(dataKasCache) ? dataKasCache : [];
+        const aoa = [
+            ['No', 'Tanggal', 'Jenis Arus Kas', 'Kategori Transaksi', 'Kategori Item / Proyek', 'Keterangan', 'Qty', 'Harga Satuan (Rp)', 'Total Nominal (Rp)']
+        ];
+        list.forEach((k, idx) => {
+            const ket = bersihkanTagSistemExcel(k.Keterangan);
+            const jml = Number(k.Jumlah) || (Number(k.Qty) || 1);
+            const nom = Number(k.Nominal) || 0;
+            const hargaSatuan = Number(k.HargaSatuan) || (jml > 0 ? Math.round(nom / jml) : nom);
+            aoa.push([
+                idx + 1,
+                formatTglExcel(k.Tanggal || k.Dibuat),
+                k.JenisArusKas || '-',
+                k.KategoriTransaksi || '-',
+                k.KategoriItem || '-',
+                ket || '-',
+                jml,
+                hargaSatuan,
+                nom
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-aruskas');
+    }
+
+    if (tipe === 'operasional') {
+        const list = (dataOperasionalCache && Array.isArray(dataOperasionalCache.daftar)) ? dataOperasionalCache.daftar : [];
+        const aoa = [
+            ['No', 'Tanggal', 'Kategori Transaksi', 'Item Kebutuhan', 'Keterangan / Keperluan', 'Qty', 'Harga Satuan (Rp)', 'Total Nominal (Rp)']
+        ];
+        list.forEach((t, idx) => {
+            const ket = bersihkanTagSistemExcel(t.Keterangan);
+            const jml = Number(t.Jumlah) || 1;
+            const nom = Number(t.Nominal) || 0;
+            const hargaSatuan = Number(t.HargaSatuan) || (jml > 0 ? Math.round(nom / jml) : nom);
+            aoa.push([
+                idx + 1,
+                formatTglExcel(t.Tanggal || t.Dibuat),
+                t.KategoriTransaksi || 'Operasional CV',
+                t.KategoriItem || '-',
+                ket || '-',
+                jml,
+                hargaSatuan,
+                nom
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-operasional');
+    }
+
+    if (tipe === 'invoice') {
+        const list = Array.isArray(dataInvoiceCache) ? dataInvoiceCache : [];
+        const aoa = [
+            ['No', 'No. Invoice', 'No. Transaksi', 'Tanggal', 'Kepada Yth.', 'Judul Pekerjaan', 'Subtotal (Rp)', 'PPN (%)', 'PPN Nominal (Rp)', 'Total Tagihan (Rp)', 'Bank Pembayaran', 'Status', 'Keterangan']
+        ];
+        list.forEach((inv, idx) => {
+            const ppnPersen = Number(inv.PpnPersen) || 0;
+            const ppnNominal = Number(inv.PpnNominal !== undefined ? inv.PpnNominal : inv.PPN) || 0;
+            const bankInfo = inv.BankPembayaran ? `${inv.BankPembayaran}${inv.NoRekening ? ' - ' + inv.NoRekening : ''}` : '-';
+            aoa.push([
+                idx + 1,
+                inv.NoInvoice || '-',
+                inv.NoTrans || '-',
+                formatTglExcel(inv.Tanggal || inv.Dibuat),
+                inv.Kepada || '-',
+                inv.JudulPekerjaan || '-',
+                Number(inv.Subtotal) || 0,
+                ppnPersen,
+                ppnNominal,
+                Number(inv.TotalTagihan) || 0,
+                bankInfo,
+                inv.Status || 'Draft',
+                bersihkanTagSistemExcel(inv.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-invoice');
+    }
+
+    if (tipe === 'aset') {
+        const list = Array.isArray(dataAsetCache) ? dataAsetCache : [];
+        const aoa = [
+            ['No', 'Kode Aset', 'Nama Aset', 'Kategori', 'Tanggal Perolehan', 'Harga Perolehan (Rp)', 'Kondisi', 'Status Aset', 'Lokasi', 'Penanggung Jawab', 'No Seri / Nopol', 'Keterangan']
+        ];
+        list.forEach((a, idx) => {
+            aoa.push([
+                idx + 1,
+                a.KodeAset || '-',
+                a.NamaAset || '-',
+                a.KategoriAset || '-',
+                formatTglExcel(a.TanggalPerolehan || a.Dibuat),
+                Number(a.HargaPerolehan) || 0,
+                a.Kondisi || 'Baik',
+                a.StatusAset || 'Aktif Digunakan',
+                a.Lokasi || '-',
+                a.PenanggungJawab || '-',
+                a.NomorSeri || '-',
+                bersihkanTagSistemExcel(a.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-aset');
+    }
+
+    if (tipe === 'persediaan') {
+        const list = Array.isArray(dataPersediaanCache) ? dataPersediaanCache : [];
+        const aoa = [
+            ['No', 'Kode Barang', 'Nama Barang / Persediaan', 'Kategori', 'Tanggal Masuk', 'Jumlah Stok', 'Satuan', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'Status Stok', 'Lokasi Gudang', 'Penanggung Jawab', 'Keterangan']
+        ];
+        list.forEach((p, idx) => {
+            aoa.push([
+                idx + 1,
+                p.KodeBarang || '-',
+                p.NamaBarang || '-',
+                p.KategoriPersediaan || '-',
+                formatTglExcel(p.TanggalMasuk || p.Dibuat),
+                Number(p.Jumlah) || 0,
+                p.Satuan || 'Unit',
+                Number(p.HargaSatuan) || 0,
+                Number(p.TotalNilai) || 0,
+                p.StatusStok || 'Tersedia',
+                p.Lokasi || '-',
+                p.PenanggungJawab || '-',
+                bersihkanTagSistemExcel(p.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-persediaan');
+    }
+
+    if (tipe === 'sekutupasif') {
+        const list = Array.isArray(dataSekutuPasifCache) ? dataSekutuPasifCache : [];
+        const aoa = [
+            ['No', 'Nama Sekutu Pasif', 'Jenis Sekutu', 'Porsi Internal (%)', 'Efektif dr Laba CV (%)', 'Status']
+        ];
+        list.forEach((s, idx) => {
+            const pInternal = Number(s.PersentaseBagiHasil || 0);
+            const pEfektif = Number((pInternal * 0.30).toFixed(2));
+            aoa.push([
+                idx + 1,
+                s.NamaSekutu || '-',
+                s.JenisSekutu || 'Pasif',
+                pInternal,
+                pEfektif,
+                s.Status || 'Aktif'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-sekutupasif');
+    }
+
+    if (tipe === 'sekutuaktif') {
+        const list = Array.isArray(dataSekutuAktifCache) ? dataSekutuAktifCache : [];
+        const aoa = [
+            ['No', 'Nama Sekutu Aktif', 'Peran / Jabatan', 'Porsi Internal (%)', 'Efektif dr Laba CV (%)', 'Status']
+        ];
+        list.forEach((s, idx) => {
+            const pInternal = Number(s.PersentaseBagiHasil || 0);
+            const pEfektif = Number((pInternal * 0.50).toFixed(2));
+            aoa.push([
+                idx + 1,
+                s.NamaSekutu || '-',
+                s.JenisSekutu || 'Aktif',
+                pInternal,
+                pEfektif,
+                s.Status || 'Aktif'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-sekutuaktif');
+    }
+
+    if (tipe === 'modal') {
+        const list = Array.isArray(dataModalCache) ? dataModalCache : [];
+        const aoa = [
+            ['No', 'Tanggal', 'Nama Sekutu', 'Jenis Transaksi', 'Nominal (Rp)', 'Keterangan']
+        ];
+        list.forEach((m, idx) => {
+            aoa.push([
+                idx + 1,
+                formatTglExcel(m.Tanggal || m.Dibuat),
+                cariNamaSekutuEkspor(m.IDSekutu),
+                m.JenisTransaksi || '-',
+                Number(m.Nominal) || 0,
+                bersihkanTagSistemExcel(m.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-modal');
+    }
+
+    if (tipe === 'dividen_rekap') {
+        const list = Array.isArray(rekapDividenCache) ? rekapDividenCache : [];
+        if (list.length > 0) {
+            const aoa = [
+                ['No', 'Penerima / Pemodal', 'Kelompok Alokasi', 'Porsi Efektif', 'Porsi Internal', 'Total Hak Dividen (Rp)', 'Sudah Ditarik (Rp)', 'Sisa Saldo (Rp)', 'Kontribusi Proyek']
+            ];
+            list.forEach((r, idx) => {
+                const isOp = r.id === 'OPERASIONAL_CV';
+                const kelompok = isOp
+                    ? 'Operasional CV (20%)'
+                    : (r.isGanda ? 'Sekutu Pasif (30%) & Aktif (50%)' : (r.kelompok || '-'));
+                const totalLaba = Number(r.totalLaba) || 0;
+                const totalDitarik = isOp ? 0 : (Number(r.totalDitarik) || 0);
+                const sisaSaldo = isOp ? 0 : (r.sisaSaldo !== undefined ? Number(r.sisaSaldo) : Math.max(0, totalLaba - totalDitarik));
+                aoa.push([
+                    idx + 1,
+                    r.nama || '-',
+                    kelompok,
+                    isOp ? '20.0% (Alokasi Tetap)' : (r.porsiEfektif || '-'),
+                    isOp ? '-' : (r.porsiInternal || '-'),
+                    totalLaba,
+                    isOp ? '-' : totalDitarik,
+                    isOp ? '-' : sisaSaldo,
+                    (Number(r.jumlahProyek) || 0) + ' Proyek'
+                ]);
+            });
+            return buatSheetDariArray2D(aoa);
+        }
+        return buatSheetDariDOM('tabel-rekap-dividen');
+    }
+
+    if (tipe === 'dividen_rincian') {
+        const list = Array.isArray(dataDividenCache) ? dataDividenCache : [];
+        if (list.length > 0) {
+            const aoa = [
+                ['No', 'Periode', 'Sekutu / Penerima', 'Proyek Terkait', 'Jenis Keuntungan', 'Nominal Hak (Rp)', 'Status Pembayaran', 'Keterangan']
+            ];
+            list.forEach((d, idx) => {
+                const namaPenerima = cariNamaSekutuEkspor(d.IDSekutu);
+                const proyek = (dataProyekCache || []).find(p => p.ID === d.IDProyek);
+                let namaProyek = proyek ? proyek.NamaProyek : '';
+                if (!namaProyek && d.Keterangan) {
+                    const mP = d.Keterangan.match(/Proyek:\s*([^(\[]+)/i);
+                    if (mP) namaProyek = mP[1].trim();
+                }
+                const periode = `${d.PeriodeBulan || ''} ${d.PeriodeTahun || ''}`.trim() || formatTglExcel(d.Dibuat);
+                aoa.push([
+                    idx + 1,
+                    periode,
+                    namaPenerima,
+                    namaProyek || '-',
+                    d.JenisKeuntungan || '-',
+                    Number(d.NominalBagian) || 0,
+                    d.StatusPembayaran || '-',
+                    bersihkanTagSistemExcel(d.Keterangan) || '-'
+                ]);
+            });
+            return buatSheetDariArray2D(aoa);
+        }
+        return buatSheetDariDOM('tabel-dividen');
+    }
+
+    if (tipe === 'penarikan_dividen') {
+        const list = Array.isArray(dataPenarikanDividenCache) ? dataPenarikanDividenCache : [];
+        const aoa = [
+            ['No', 'Tanggal Penarikan', 'Sekutu Penerima', 'Kelompok Sekutu', 'Proyek Terkait', 'Nominal Ditarik (Rp)', 'Metode Penyaluran', 'Keterangan', 'Status']
+        ];
+        list.forEach((p, idx) => {
+            aoa.push([
+                idx + 1,
+                formatTglExcel(p.Tanggal || p.Dibuat),
+                p.NamaSekutu || cariNamaSekutuEkspor(p.IDSekutu),
+                p.JenisSekutu || '-',
+                p.NamaProyek || '-',
+                Number(p.Nominal) || 0,
+                p.MetodePenyaluran || 'Transfer Bank',
+                bersihkanTagSistemExcel(p.Keterangan) || '-',
+                p.Status || 'Dicairkan'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-penarikan-dividen');
+    }
+
+    if (tipe === 'pajak') {
+        const list = Array.isArray(dataPajakCache) ? dataPajakCache : [];
+        const aoa = [
+            ['No', 'Jenis Pajak', 'Masa Bulan', 'Masa Tahun', 'Tanggal Bayar', 'Nominal (Rp)', 'Status Pembayaran', 'Keterangan']
+        ];
+        list.forEach((p, idx) => {
+            aoa.push([
+                idx + 1,
+                p.JenisPajak || '-',
+                p.MasaPajakBulan || '-',
+                p.MasaPajakTahun || '-',
+                formatTglExcel(p.TanggalBayar),
+                Number(p.Nominal) || 0,
+                p.StatusPembayaran || '-',
+                bersihkanTagSistemExcel(p.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-pajak');
+    }
+
+    if (tipe === 'user') {
+        const list = Array.isArray(dataUserCache) ? dataUserCache : [];
+        const aoa = [
+            ['No', 'Username', 'Nama Lengkap', 'Role Hak Akses', 'Sekutu Pasif (%)', 'Sekutu Aktif (%)', 'Total Efektif (%)', 'Status']
+        ];
+        list.forEach((u, idx) => {
+            aoa.push([
+                idx + 1,
+                u.Username || '-',
+                u.NamaLengkap || '-',
+                u.Role || 'User Biasa',
+                u.IsPasif ? (Number(u.PersentasePasif) || 0) : '-',
+                u.IsAktif ? (Number(u.PersentaseAktif) || 0) : '-',
+                u.TotalEfektif ? Number(u.TotalEfektif) : '-',
+                u.Status || 'Aktif'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-user');
+    }
+
+    if (tipe === 'log_aktivitas') {
+        const list = Array.isArray(dataLogAktivitasCache) ? dataLogAktivitasCache : [];
+        const aoa = [
+            ['No', 'Waktu', 'Username', 'Nama Pengguna', 'Role', 'Modul', 'Aksi', 'Target ID', 'Ringkasan Aktivitas', 'Sumber', 'Status', 'Detail JSON']
+        ];
+        list.forEach((l, idx) => {
+            aoa.push([
+                idx + 1,
+                l.Waktu || formatTglExcel(l.Dibuat),
+                l.Username || '-',
+                l.NamaPengguna || '-',
+                l.Role || '-',
+                l.Modul || '-',
+                l.Aksi || '-',
+                l.TargetID || '-',
+                l.Ringkasan || '-',
+                l.Sumber || '-',
+                l.Status || '-',
+                l.DetailJSON || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-log');
+    }
+
+    if (tipe === 'proposal') {
+        const list = Array.isArray(dataProposalCache) ? dataProposalCache : [];
+        const aoa = [
+            ['No', 'ID Proposal', 'Tanggal Upload', 'Judul Proposal', 'Kategori', 'Status', 'Nama File', 'Ukuran (KB)', 'Diupload Oleh', 'Keterangan / Ruang Lingkup']
+        ];
+        list.forEach((p, idx) => {
+            const st = String(p.Status || '').trim() === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif';
+            aoa.push([
+                idx + 1,
+                p.NoProposal || p.ID || '-',
+                formatTglExcel(p.Tanggal || p.Dibuat),
+                p.JudulProposal || '-',
+                p.Kategori || '-',
+                st,
+                p.NamaFile || '-',
+                p.UkuranByte ? Math.round((Number(p.UkuranByte) / 1024) * 10) / 10 : 0,
+                p.DiuploadOleh || '-',
+                bersihkanTagSistemExcel(p.Keterangan) || '-'
+            ]);
+        });
+        return list.length > 0 ? buatSheetDariArray2D(aoa) : buatSheetDariDOM('tabel-proposal');
+    }
+
+    return null;
 }
 
 function unduhFallbackCSV(csvContent, namaFile) {
@@ -1725,22 +2557,56 @@ function simpanWorkbookExcel(wb, namaFile) {
         if (typeof XLSX !== 'undefined' && XLSX.writeFile) {
             XLSX.writeFile(wb, namaFile + '.xlsx');
             tampilToast('File Excel "' + namaFile + '.xlsx" berhasil diunduh', 'sukses');
+            kirimLogAktivitasFrontend('Export Excel', 'EKSPOR_EXCEL', 'Mengunduh file Excel ' + namaFile + '.xlsx', { namaFile: namaFile + '.xlsx', format: 'xlsx' });
         } else {
             const firstSheet = wb.SheetNames[0];
             const csv = (typeof XLSX !== 'undefined' && XLSX.utils) ? XLSX.utils.sheet_to_csv(wb.Sheets[firstSheet]) : '';
             unduhFallbackCSV(csv, namaFile);
             tampilToast('File CSV "' + namaFile + '.csv" berhasil diunduh', 'sukses');
+            kirimLogAktivitasFrontend('Export Excel', 'EKSPOR_EXCEL', 'Mengunduh file CSV ' + namaFile + '.csv', { namaFile: namaFile + '.csv', format: 'csv' });
         }
     } catch (err) {
         console.error('Gagal export excel:', err);
-        tampilToast('Gagal mengunduh Excel: ' + err.message, 'error');
+        tampilToast('Gagal melakukan ekspor: ' + err.message, 'error');
     }
+}
+
+function dapatkanTanggalExportLokal() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function dapatkanLabelTanggalEkspor(tipe) {
+    const filterMap = {
+        operasional: 'filter-bulan-operasional',
+        proyek: 'filter-bulan-proyek',
+        aruskas: 'filter-bulan-aruskas',
+        invoice: 'filter-bulan-invoice',
+        modal: 'filter-bulan-modal',
+        dividen: 'filter-bulan-dividen',
+        dividen_rekap: 'filter-bulan-dividen',
+        dividen_rincian: 'filter-bulan-dividen',
+        penarikan_dividen: 'filter-bulan-penarikan',
+        pajak: 'filter-bulan-pajak'
+    };
+    const filterId = filterMap[tipe];
+    if (filterId) {
+        const el = document.getElementById(filterId);
+        const val = el ? String(el.value || '').trim() : '';
+        if (val) {
+            return val.replace(/[^a-zA-Z0-9_-]/g, '-');
+        }
+    }
+    return dapatkanTanggalExportLokal();
 }
 
 async function eksporExcelMenu(tipe) {
     try {
         tampilToast('Menyiapkan data ekspor Excel...', 'info');
-        const tglStr = new Date().toISOString().split('T')[0];
+        const labelTgl = dapatkanLabelTanggalEkspor(tipe);
 
         if (typeof XLSX === 'undefined') {
             tampilToast('Memuat komponen Excel SheetJS...', 'info');
@@ -1756,26 +2622,36 @@ async function eksporExcelMenu(tipe) {
         const wb = (typeof XLSX !== 'undefined' && XLSX.utils) ? XLSX.utils.book_new() : { SheetNames: [], Sheets: {} };
 
         if (tipe === 'master_semua') {
-            // Master Semua Laporan
+            const kebutuhan = [
+                'proyek', 'proposal', 'aruskas', 'operasional', 'invoice', 'aset', 'persediaan',
+                'sekutupasif', 'sekutuaktif', 'modal', 'dividen', 'penarikan_dividen', 'pajak'
+            ];
+            if (typeof isAdmin === 'function' && isAdmin()) kebutuhan.push('user');
+            await pastikanDataEksporTersedia(kebutuhan);
+
             let sheetsAdded = 0;
             const daftarModul = [
-                { id: 'tabel-proyek', name: 'Data Proyek' },
-                { id: 'tabel-aruskas', name: 'Buku Arus Kas' },
-                { id: 'tabel-invoice', name: 'Invoice' },
-                { id: 'tabel-aset', name: 'Aset & Inventaris' },
-                { id: 'tabel-persediaan', name: 'Persediaan Barang' },
-                { id: 'tabel-sekutupasif', name: 'Sekutu Pasif (30%)' },
-                { id: 'tabel-sekutuaktif', name: 'Sekutu Aktif (50%)' },
-                { id: 'tabel-modal', name: 'Pencatatan Modal' },
-                { id: 'tabel-rekap-dividen', name: 'Rekap Dividen' },
-                { id: 'tabel-dividen', name: 'Rincian Dividen' },
-                { id: 'tabel-penarikan-dividen', name: 'Penarikan Dividen' },
-                { id: 'tabel-pajak', name: 'Kewajiban Pajak' },
-                { id: 'tabel-user', name: 'Data User' }
+                { tipe: 'proyek', name: 'Data Proyek' },
+                { tipe: 'proposal', name: 'Proposal Penawaran' },
+                { tipe: 'aruskas', name: 'Buku Arus Kas' },
+                { tipe: 'operasional', name: 'Pengeluaran Operasional' },
+                { tipe: 'invoice', name: 'Invoice' },
+                { tipe: 'aset', name: 'Aset & Inventaris' },
+                { tipe: 'persediaan', name: 'Persediaan Barang' },
+                { tipe: 'sekutupasif', name: 'Sekutu Pasif (30%)' },
+                { tipe: 'sekutuaktif', name: 'Sekutu Aktif (50%)' },
+                { tipe: 'modal', name: 'Pencatatan Modal' },
+                { tipe: 'dividen_rekap', name: 'Rekap Dividen' },
+                { tipe: 'dividen_rincian', name: 'Rincian Dividen' },
+                { tipe: 'penarikan_dividen', name: 'Penarikan Dividen' },
+                { tipe: 'pajak', name: 'Kewajiban Pajak' }
             ];
+            if (typeof isAdmin === 'function' && isAdmin()) {
+                daftarModul.push({ tipe: 'user', name: 'Data User' });
+            }
 
             daftarModul.forEach(m => {
-                const ws = buatSheetDariDOM(m.id);
+                const ws = bangunSheetEkspor(m.tipe);
                 if (ws) {
                     XLSX.utils.book_append_sheet(wb, ws, m.name.substring(0, 31));
                     sheetsAdded++;
@@ -1783,399 +2659,67 @@ async function eksporExcelMenu(tipe) {
             });
 
             if (sheetsAdded === 0) {
-                tampilToast('Tidak ada data tabel untuk diekspor', 'error');
+                tampilToast('Tidak ada data untuk diekspor', 'error');
                 return;
             }
-            simpanWorkbookExcel(wb, 'Master_Laporan_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'proyek') {
-            let ws = null;
-            if (Array.isArray(dataProyekCache) && dataProyekCache.length > 0) {
-                const aoa = [
-                    ['No', 'Nama Proyek', 'Klien', 'Nilai Kontrak', 'Status', 'Tampil di Landing Page (⭐)', 'Tanggal Mulai', 'Tanggal Selesai', 'Catatan']
-                ];
-                dataProyekCache.forEach((p, idx) => {
-                    const isFeatured = p.TampilLandingPage === true || p.TampilLandingPage === 'true' || p.TampilLandingPage === 'Ya' || p.Bintang === true || p.Bintang === 'Ya';
-                    aoa.push([
-                        idx + 1,
-                        p.NamaProyek || '-',
-                        p.Klien || '-',
-                        Number(p.NilaiKontrak) || 0,
-                        p.Status || 'Berjalan',
-                        isFeatured ? 'Ya (⭐)' : 'Tidak',
-                        p.TanggalMulai || '-',
-                        p.TanggalSelesai || '-',
-                        p.Catatan || '-'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-proyek');
-            }
-            if (!ws) { tampilToast('Data proyek tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Data Proyek');
-            simpanWorkbookExcel(wb, 'Data_Proyek_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'belanja_proyek') {
-            let ws = null;
-            const namaProyek = proyekTerpilih ? (proyekTerpilih.NamaProyek || 'Proyek') : 'Proyek';
-            const idP = proyekTerpilih ? proyekTerpilih.ID : '';
-            const listBelanja = (dataBelanjaProyekCache || []).filter(b => !idP || b.IDProyek === idP);
-
-            if (listBelanja.length > 0) {
-                const aoa = [
-                    ['No', 'Tanggal', 'Kategori Kebutuhan', 'Sumber Pengadaan', 'Keterangan / Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nominal (Rp)']
-                ];
-                listBelanja.forEach((b, idx) => {
-                    const rawKet = b.Keterangan || b.Uraian || '-';
-                    const isFromPersediaan = b.SumberBarang === 'persediaan' || rawKet.includes('[SUMBER:PERSEDIAAN]') || rawKet.includes('[PERSEDIAAN:');
-                    const ket = rawKet.replace(/\[[^\]]+\]/g, '').trim();
-                    const jml = Number(b.Jumlah) || (Number(b.Qty) || 1);
-                    const hargaSatuan = Number(b.HargaSatuan) || (jml > 0 ? Math.round(Number(b.Nominal || 0) / jml) : Number(b.Nominal || 0));
-
-                    aoa.push([
-                        idx + 1,
-                        b.Tanggal || '-',
-                        b.KategoriKebutuhan || b.Kategori || 'Material Proyek',
-                        isFromPersediaan ? 'Dari Persediaan Gudang (Bebas Kas)' : 'Belanja Kas Perusahaan',
-                        ket || '-',
-                        jml,
-                        hargaSatuan,
-                        Number(b.Nominal) || 0
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-belanja-proyek');
-            }
-            if (!ws) { tampilToast('Data belanja proyek tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Belanja Proyek');
-            const cleanNama = namaProyek.replace(/[^a-zA-Z0-9_-]/g, '_');
-            simpanWorkbookExcel(wb, 'Belanja_' + cleanNama + '_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'aruskas') {
-            let ws = null;
-            if (Array.isArray(dataKasCache) && dataKasCache.length > 0) {
-                const aoa = [
-                    ['No', 'Tanggal', 'Jenis Arus Kas', 'Kategori Transaksi', 'Kategori Item / Proyek', 'Keterangan', 'Qty', 'Harga Satuan (Rp)', 'Total Nominal (Rp)']
-                ];
-                dataKasCache.forEach((k, idx) => {
-                    const ket = (k.Keterangan || '').replace(/\[PROYEK:[^\]]+\]/g, '').replace(/\[SEKUTU:[^\]]+\]/g, '').replace(/\[[^\]]+\]/g, '').trim();
-                    const jml = Number(k.Jumlah) || (Number(k.Qty) || 1);
-                    const hargaSatuan = Number(k.HargaSatuan) || (jml > 0 ? Math.round(Number(k.Nominal || 0) / jml) : Number(k.Nominal || 0));
-
-                    aoa.push([
-                        idx + 1,
-                        k.Tanggal || '-',
-                        k.JenisArusKas || '-',
-                        k.KategoriTransaksi || '-',
-                        k.KategoriItem || '-',
-                        ket || '-',
-                        jml,
-                        hargaSatuan,
-                        Number(k.Nominal) || 0
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-aruskas');
-            }
-            if (!ws) { tampilToast('Data arus kas tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Arus Kas');
-            simpanWorkbookExcel(wb, 'Buku_Arus_Kas_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'invoice') {
-            let ws = null;
-            if (Array.isArray(dataInvoiceCache) && dataInvoiceCache.length > 0) {
-                const aoa = [
-                    ['No', 'No. Invoice', 'No. Transaksi', 'Tanggal', 'Jatuh Tempo', 'Kepada Yth.', 'Judul Pekerjaan', 'Subtotal (Rp)', 'PPN (Rp)', 'Total Tagihan (Rp)', 'Status']
-                ];
-                dataInvoiceCache.forEach((inv, idx) => {
-                    aoa.push([
-                        idx + 1,
-                        inv.NoInvoice || '-',
-                        inv.NoTrans || '-',
-                        inv.Tanggal || '-',
-                        inv.JatuhTempo || '-',
-                        inv.Kepada || '-',
-                        inv.JudulPekerjaan || '-',
-                        Number(inv.Subtotal) || 0,
-                        Number(inv.PPN) || 0,
-                        Number(inv.TotalTagihan) || 0,
-                        inv.Status || 'Draft'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-invoice');
-            }
-            if (!ws) { tampilToast('Data invoice tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Invoice');
-            simpanWorkbookExcel(wb, 'Data_Invoice_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'aset') {
-            let ws = null;
-            if (Array.isArray(dataAsetCache) && dataAsetCache.length > 0) {
-                const aoa = [
-                    ['No', 'Kode Aset', 'Nama Aset', 'Kategori', 'Tanggal Perolehan', 'Harga Perolehan (Rp)', 'Kondisi', 'Status Aset', 'Lokasi', 'Penanggung Jawab', 'No Seri / Nopol', 'Keterangan']
-                ];
-                dataAsetCache.forEach((a, idx) => {
-                    aoa.push([
-                        idx + 1,
-                        a.KodeAset || '-',
-                        a.NamaAset || '-',
-                        a.KategoriAset || '-',
-                        a.TanggalPerolehan || '-',
-                        Number(a.HargaPerolehan) || 0,
-                        a.Kondisi || 'Baik',
-                        a.StatusAset || 'Aktif',
-                        a.Lokasi || '-',
-                        a.PenanggungJawab || '-',
-                        a.NomorSeri || '-',
-                        a.Keterangan || '-'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-aset');
-            }
-            if (!ws) { tampilToast('Data aset tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Aset & Inventaris');
-            simpanWorkbookExcel(wb, 'Daftar_Aset_Inventaris_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'persediaan') {
-            let ws = null;
-            if (Array.isArray(dataPersediaanCache) && dataPersediaanCache.length > 0) {
-                const aoa = [
-                    ['No', 'Kode Barang', 'Nama Barang / Persediaan', 'Kategori', 'Tanggal Masuk', 'Jumlah Stok', 'Satuan', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'Status Stok', 'Lokasi Gudang', 'Penanggung Jawab', 'Keterangan']
-                ];
-                dataPersediaanCache.forEach((p, idx) => {
-                    aoa.push([
-                        idx + 1,
-                        p.KodeBarang || '-',
-                        p.NamaBarang || '-',
-                        p.KategoriPersediaan || '-',
-                        p.TanggalMasuk || '-',
-                        Number(p.Jumlah) || 0,
-                        p.Satuan || 'Unit',
-                        Number(p.HargaSatuan) || 0,
-                        Number(p.TotalNilai) || 0,
-                        p.StatusStok || 'Tersedia',
-                        p.Lokasi || '-',
-                        p.PenanggungJawab || '-',
-                        p.Keterangan || '-'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-persediaan');
-            }
-            if (!ws) { tampilToast('Data persediaan tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Persediaan Barang');
-            simpanWorkbookExcel(wb, 'Daftar_Persediaan_Barang_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'sekutupasif') {
-            let ws = null;
-            if (Array.isArray(dataSekutuPasifCache) && dataSekutuPasifCache.length > 0) {
-                const aoa = [
-                    ['No', 'Nama Sekutu Pasif', 'Jenis Sekutu', 'Porsi Internal (%)', 'Efektif dr Laba CV (%)', 'Status']
-                ];
-                dataSekutuPasifCache.forEach((s, idx) => {
-                    const pInternal = Number(s.PersentaseBagiHasil || 0);
-                    const pEfektif = (pInternal * 0.30).toFixed(1);
-                    aoa.push([
-                        idx + 1,
-                        s.NamaSekutu || '-',
-                        s.JenisSekutu || 'Pasif',
-                        pInternal + '%',
-                        pEfektif + '%',
-                        s.Status || 'Aktif'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-sekutupasif');
-            }
-            if (!ws) { tampilToast('Data sekutu pasif tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Sekutu Pasif (30%)');
-            simpanWorkbookExcel(wb, 'Sekutu_Pasif_Alokasi_30_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'sekutuaktif') {
-            let ws = null;
-            if (Array.isArray(dataSekutuAktifCache) && dataSekutuAktifCache.length > 0) {
-                const aoa = [
-                    ['No', 'Nama Sekutu Aktif', 'Peran / Jabatan', 'Porsi Internal (%)', 'Efektif dr Laba CV (%)', 'Status']
-                ];
-                dataSekutuAktifCache.forEach((s, idx) => {
-                    const pInternal = Number(s.PersentaseBagiHasil || 0);
-                    const pEfektif = (pInternal * 0.50).toFixed(1);
-                    aoa.push([
-                        idx + 1,
-                        s.NamaSekutu || '-',
-                        s.JenisSekutu || 'Aktif',
-                        pInternal + '%',
-                        pEfektif + '%',
-                        s.Status || 'Aktif'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-sekutuaktif');
-            }
-            if (!ws) { tampilToast('Data sekutu aktif tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Sekutu Aktif (50%)');
-            simpanWorkbookExcel(wb, 'Sekutu_Aktif_Alokasi_50_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'modal') {
-            let ws = null;
-            if (Array.isArray(dataModalCache) && dataModalCache.length > 0) {
-                const aoa = [
-                    ['No', 'Tanggal', 'Nama Sekutu', 'Jenis Transaksi', 'Nominal (Rp)', 'Keterangan']
-                ];
-                dataModalCache.forEach((m, idx) => {
-                    const sekutu = (dataSekutuCache || []).find(s => s.ID === m.IDSekutu);
-                    const namaS = sekutu ? (sekutu.NamaSekutu + ' (' + (sekutu.Kelompok || sekutu.JenisSekutu) + ')') : (m.IDSekutu || '-');
-                    aoa.push([
-                        idx + 1,
-                        m.Tanggal || '-',
-                        namaS,
-                        m.JenisTransaksi || '-',
-                        Number(m.Nominal) || 0,
-                        m.Keterangan || '-'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-modal');
-            }
-            if (!ws) { tampilToast('Data transaksi modal tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Catatan Modal');
-            simpanWorkbookExcel(wb, 'Pencatatan_Modal_CV_GAS_' + tglStr);
+            simpanWorkbookExcel(wb, 'Master_Laporan_' + labelTgl);
             return;
         }
 
         if (tipe === 'dividen' || tipe === 'dividen_rekap') {
-            const wsRekap = buatSheetDariDOM('tabel-rekap-dividen');
-            const wsRincian = buatSheetDariDOM('tabel-dividen');
+            await pastikanDataEksporTersedia(['dividen', 'proyek', 'sekutu']);
+            const wsRekap = bangunSheetEkspor('dividen_rekap');
+            const wsRincian = tipe === 'dividen' ? bangunSheetEkspor('dividen_rincian') : null;
             if (wsRekap) XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekapitulasi Dividen');
-            if (wsRincian && tipe === 'dividen') XLSX.utils.book_append_sheet(wb, wsRincian, 'Rincian Dividen');
+            if (wsRincian) XLSX.utils.book_append_sheet(wb, wsRincian, 'Rincian Dividen');
 
             if (!wsRekap && !wsRincian) {
                 tampilToast('Data dividen tidak tersedia', 'error');
                 return;
             }
-            simpanWorkbookExcel(wb, (tipe === 'dividen_rekap' ? 'Rekap_Dividen_CV_GAS_' : 'Laporan_Dividen_CV_GAS_') + tglStr);
+            simpanWorkbookExcel(wb, (tipe === 'dividen_rekap' ? 'Rekap_Dividen_' : 'Pembagian_Dividen_') + labelTgl);
             return;
         }
 
         if (tipe === 'dividen_rincian') {
-            const wsRincian = buatSheetDariDOM('tabel-dividen');
+            await pastikanDataEksporTersedia(['dividen', 'proyek', 'sekutu']);
+            const wsRincian = bangunSheetEkspor('dividen_rincian');
             if (!wsRincian) { tampilToast('Data rincian dividen tidak tersedia', 'error'); return; }
             XLSX.utils.book_append_sheet(wb, wsRincian, 'Rincian Dividen');
-            simpanWorkbookExcel(wb, 'Rincian_Dividen_CV_GAS_' + tglStr);
+            simpanWorkbookExcel(wb, 'Rincian_Dividen_' + labelTgl);
             return;
         }
 
-        if (tipe === 'penarikan_dividen') {
-            let ws = null;
-            if (Array.isArray(dataPenarikanDividenCache) && dataPenarikanDividenCache.length > 0) {
-                const aoa = [
-                    ['No', 'Tanggal Penarikan', 'Sekutu Penerima', 'Kelompok Sekutu', 'Nominal Ditarik (Rp)', 'Metode Penyaluran', 'Keterangan', 'Status']
-                ];
-                dataPenarikanDividenCache.forEach((p, idx) => {
-                    aoa.push([
-                        idx + 1,
-                        p.Tanggal || '-',
-                        p.NamaSekutu || '-',
-                        p.JenisSekutu || '-',
-                        Number(p.Nominal) || 0,
-                        p.MetodePenyaluran || 'Transfer Bank',
-                        p.Keterangan || '-',
-                        p.Status || 'Dicairkan'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-penarikan-dividen');
-            }
-            if (!ws) { tampilToast('Data penarikan dividen tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Riwayat Penarikan');
-            simpanWorkbookExcel(wb, 'Riwayat_Penarikan_Dividen_CV_GAS_' + tglStr);
-            return;
-        }
+        const metaEkspor = {
+            proyek: { sheet: 'Data Proyek', file: 'Data_Proyek_' },
+            belanja_proyek: {
+                sheet: 'Belanja Proyek',
+                file: 'Belanja_Proyek_' + (proyekTerpilih && proyekTerpilih.NamaProyek ? proyekTerpilih.NamaProyek.replace(/[^a-zA-Z0-9_-]/g, '_') + '_' : '')
+            },
+            aruskas: { sheet: 'Arus Kas', file: 'Buku_Arus_Kas_' },
+            operasional: { sheet: 'Pengeluaran Operasional', file: 'Pengeluaran_Operasional_' },
+            invoice: { sheet: 'Invoice', file: 'Invoice_Tagihan_' },
+            aset: { sheet: 'Aset & Inventaris', file: 'Daftar_Aset_' },
+            persediaan: { sheet: 'Persediaan Barang', file: 'Persediaan_Barang_' },
+            sekutupasif: { sheet: 'Sekutu Pasif (30%)', file: 'Sekutu_Pasif_' },
+            sekutuaktif: { sheet: 'Sekutu Aktif (50%)', file: 'Sekutu_Aktif_' },
+            modal: { sheet: 'Catatan Modal', file: 'Pencatatan_Modal_' },
+            penarikan_dividen: { sheet: 'Riwayat Penarikan', file: 'Riwayat_Penarikan_Dividen_' },
+            pajak: { sheet: 'Kewajiban Pajak', file: 'Kewajiban_Pajak_' },
+            user: { sheet: 'Data User', file: 'Control_User_' },
+            log_aktivitas: { sheet: 'Log Aktivitas', file: 'Log_Aktivitas_' },
+            proposal: { sheet: 'Proposal Penawaran', file: 'Daftar_Proposal_Penawaran_' }
+        };
 
-        if (tipe === 'pajak') {
-            let ws = null;
-            if (Array.isArray(dataPajakCache) && dataPajakCache.length > 0) {
-                const aoa = [
-                    ['No', 'Jenis Pajak', 'Masa Bulan', 'Masa Tahun', 'Tanggal Bayar', 'Nominal (Rp)', 'Status Pembayaran', 'Keterangan']
-                ];
-                dataPajakCache.forEach((p, idx) => {
-                    const ket = (p.Keterangan || '').replace(/\[PROYEK:[^\]]+\]/g, '').trim();
-                    aoa.push([
-                        idx + 1,
-                        p.JenisPajak || '-',
-                        p.MasaPajakBulan || '-',
-                        p.MasaPajakTahun || '-',
-                        p.TanggalBayar || '-',
-                        Number(p.Nominal) || 0,
-                        p.StatusPembayaran || '-',
-                        ket || '-'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-pajak');
+        if (metaEkspor[tipe]) {
+            await pastikanDataEksporTersedia([tipe]);
+            const ws = bangunSheetEkspor(tipe);
+            if (!ws) {
+                tampilToast('Data ' + metaEkspor[tipe].sheet.toLowerCase() + ' tidak tersedia', 'error');
+                return;
             }
-            if (!ws) { tampilToast('Data pajak tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Kewajiban Pajak');
-            simpanWorkbookExcel(wb, 'Kewajiban_Pajak_CV_GAS_' + tglStr);
-            return;
-        }
-
-        if (tipe === 'user') {
-            let ws = null;
-            if (Array.isArray(dataUserCache) && dataUserCache.length > 0) {
-                const aoa = [
-                    ['No', 'Username', 'Nama Lengkap', 'Role Hak Akses', 'Sekutu Pasif (%)', 'Sekutu Aktif (%)', 'Total Efektif (%)', 'Status']
-                ];
-                dataUserCache.forEach((u, idx) => {
-                    aoa.push([
-                        idx + 1,
-                        u.Username || '-',
-                        u.NamaLengkap || '-',
-                        u.Role || 'User Biasa',
-                        u.IsPasif ? (u.PersentasePasif + '%') : '-',
-                        u.IsAktif ? (u.PersentaseAktif + '%') : '-',
-                        (u.TotalEfektif ? u.TotalEfektif + '%' : '-'),
-                        u.Status || 'Aktif'
-                    ]);
-                });
-                ws = buatSheetDariArray2D(aoa);
-            } else {
-                ws = buatSheetDariDOM('tabel-user');
-            }
-            if (!ws) { tampilToast('Data pengguna tidak tersedia', 'error'); return; }
-            XLSX.utils.book_append_sheet(wb, ws, 'Data User');
-            simpanWorkbookExcel(wb, 'Data_Pengguna_CV_GAS_' + tglStr);
+            XLSX.utils.book_append_sheet(wb, ws, metaEkspor[tipe].sheet.substring(0, 31));
+            simpanWorkbookExcel(wb, metaEkspor[tipe].file + labelTgl);
             return;
         }
 
@@ -2183,7 +2727,7 @@ async function eksporExcelMenu(tipe) {
         const wsDefault = buatSheetDariDOM(tipe);
         if (wsDefault) {
             XLSX.utils.book_append_sheet(wb, wsDefault, 'Data');
-            simpanWorkbookExcel(wb, 'Export_' + tipe + '_' + tglStr);
+            simpanWorkbookExcel(wb, tipe.replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + labelTgl);
         } else {
             tampilToast('Tipe ekspor "' + tipe + '" tidak dikenali', 'error');
         }

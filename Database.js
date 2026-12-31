@@ -14,7 +14,10 @@ const SHEETS = {
   DataInvoice: ['ID', 'Dibuat', 'NoInvoice', 'NoTrans', 'Kepada', 'Tanggal', 'JudulPekerjaan', 'ItemsJSON', 'Subtotal', 'PpnPersen', 'PpnNominal', 'TotalTagihan', 'BankPembayaran', 'NoRekening', 'AtasNama', 'NamaPenandatangan', 'Status', 'Keterangan'],
   DataAset: ['ID', 'Dibuat', 'KodeAset', 'NamaAset', 'KategoriAset', 'TanggalPerolehan', 'HargaPerolehan', 'Kondisi', 'StatusAset', 'Lokasi', 'PenanggungJawab', 'NomorSeri', 'Keterangan'],
   DataPersediaan: ['ID', 'Dibuat', 'KodeBarang', 'NamaBarang', 'KategoriPersediaan', 'TanggalMasuk', 'Jumlah', 'Satuan', 'HargaSatuan', 'TotalNilai', 'StatusStok', 'Lokasi', 'PenanggungJawab', 'Keterangan'],
-  DataBelanjaProyek: ['ID', 'Dibuat', 'IDProyek', 'Tanggal', 'KategoriKebutuhan', 'Nominal', 'Keterangan', 'Jumlah', 'HargaSatuan', 'IDPersediaan', 'SumberBarang']
+  DataBelanjaProyek: ['ID', 'Dibuat', 'IDProyek', 'Tanggal', 'KategoriKebutuhan', 'Nominal', 'Keterangan', 'Jumlah', 'HargaSatuan', 'IDPersediaan', 'SumberBarang'],
+  DataProposal: ['ID', 'Dibuat', 'NoProposal', 'JudulProposal', 'Kategori', 'Tanggal', 'Status', 'NamaFile', 'TipeMime', 'UkuranByte', 'SumberSimpan', 'FileIdDrive', 'DiuploadOleh', 'Keterangan'],
+  DataProposalFile: ['ID', 'IDProposal', 'Urutan', 'ChunkBase64'],
+  LogAktivitas: ['ID', 'Dibuat', 'Waktu', 'Username', 'NamaPengguna', 'Role', 'Modul', 'Aksi', 'TargetID', 'Ringkasan', 'DetailJSON', 'Sumber', 'Status']
 };
 
 let ssGlobal = null;
@@ -80,10 +83,114 @@ function bangunUlangDatabase_() {
     ]);
   }
 
+  // 4.5. Hapus sheet yang tidak perlu & kolom yang tidak terpakai pada setiap tabel
+  const hasilBersih = bersihkanStrukturDatabase_(ss);
+
   // 5. Bersihkan seluruh ScriptCache agar data web 100% segar
   bersihkanCacheSheet_();
 
-  return { pesan: "Database berhasil disinkronkan dan diverifikasi.", ok: true };
+  const ringkas = [];
+  if (hasilBersih.sheetDihapus.length > 0) {
+    ringkas.push(`${hasilBersih.sheetDihapus.length} sheet tidak perlu dihapus (${hasilBersih.sheetDihapus.join(', ')})`);
+  }
+  if (hasilBersih.kolomDihapus.length > 0) {
+    ringkas.push(`${hasilBersih.kolomDihapus.length} kolom tidak terpakai dihapus (${hasilBersih.kolomDihapus.join(', ')})`);
+  }
+  if (hasilBersih.kolomDitambahkan.length > 0) {
+    ringkas.push(`${hasilBersih.kolomDitambahkan.length} kolom resmi ditambahkan`);
+  }
+
+  return {
+    pesan: ringkas.length > 0
+      ? 'Database disinkronkan: ' + ringkas.join(' | ')
+      : 'Database berhasil disinkronkan. Seluruh sheet dan kolom sudah bersih sesuai skema.',
+    sheetDihapus: hasilBersih.sheetDihapus,
+    kolomDihapus: hasilBersih.kolomDihapus,
+    kolomDitambahkan: hasilBersih.kolomDitambahkan,
+    ok: true
+  };
+}
+
+function bersihkanStrukturDatabase_(ss) {
+  const spreadsheet = ss || getSS_();
+  const sheetDihapus = [];
+  const kolomDihapus = [];
+  const kolomDitambahkan = [];
+
+  // A. Hapus seluruh sheet di luar daftar resmi SHEETS
+  const semuaSheet = spreadsheet.getSheets();
+  for (let i = 0; i < semuaSheet.length; i++) {
+    const sh = semuaSheet[i];
+    const nama = sh.getName();
+    if (!SHEETS[nama]) {
+      try {
+        if (spreadsheet.getSheets().length > 1) {
+          spreadsheet.deleteSheet(sh);
+          sheetDihapus.push(nama);
+        }
+      } catch (eDelSheet) {
+        console.error('Gagal menghapus sheet tidak terpakai:', nama, eDelSheet);
+      }
+    }
+  }
+
+  // B. Bersihkan kolom yang tidak terpakai & lengkapi kolom resmi yang kurang pada tiap sheet
+  for (let sName in SHEETS) {
+    const sheet = spreadsheet.getSheetByName(sName);
+    if (!sheet) continue;
+    const expectedCols = SHEETS[sName] || [];
+    const expectedSet = {};
+    expectedCols.forEach(c => { expectedSet[c] = true; });
+
+    const lastCol = sheet.getLastColumn();
+    if (lastCol <= 0) {
+      sheet.appendRow(expectedCols);
+      sheet.getRange(1, 1, 1, expectedCols.length).setFontWeight('bold');
+      continue;
+    }
+
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+
+    // Hapus kolom dari kanan ke kiri agar indeks tidak bergeser
+    const seenCols = {};
+    for (let c = headers.length - 1; c >= 0; c--) {
+      const hName = headers[c];
+      const isDuplicate = hName && seenCols[hName];
+      if (!hName || !expectedSet[hName] || isDuplicate) {
+        try {
+          if (sheet.getMaxColumns() > 1) {
+            sheet.deleteColumn(c + 1);
+            kolomDihapus.push(`${sName}.${hName || 'Kolom_' + (c + 1)}`);
+          }
+        } catch (eDelCol) {
+          console.error('Gagal menghapus kolom:', sName, hName, eDelCol);
+        }
+      } else {
+        seenCols[hName] = true;
+      }
+    }
+
+    // Tambahkan kolom resmi yang belum ada di akhir header
+    const curLastCol = sheet.getLastColumn();
+    const curHeaders = curLastCol > 0
+      ? sheet.getRange(1, 1, 1, curLastCol).getValues()[0].map(h => String(h || '').trim())
+      : [];
+    const curSet = {};
+    curHeaders.forEach(h => { if (h) curSet[h] = true; });
+
+    const missing = expectedCols.filter(col => !curSet[col]);
+    if (missing.length > 0) {
+      const startCol = curLastCol + 1;
+      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]).setFontWeight('bold');
+      missing.forEach(m => kolomDitambahkan.push(`${sName}.${m}`));
+    }
+  }
+
+  return {
+    sheetDihapus: sheetDihapus,
+    kolomDihapus: kolomDihapus,
+    kolomDitambahkan: kolomDitambahkan
+  };
 }
 
 
@@ -91,13 +198,23 @@ function sinkronDatabase(token) {
   return respon(() => {
     const user = cekSesi(token);
     wajibAdmin(user.role);
-    try { rekonsiliasiSinkronBelanjaDanArusKas_(); } catch(e) { console.error(e); }
-    try { sinkronPajakProyekLunas_(); } catch(e) { console.error(e); }
-    try { sinkronInvoiceProyekSelesai_(); } catch(e) { console.error(e); }
-    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e) { console.error(e); }
-    try { sinkronisasiDividenProyekLunas_(); } catch(e) { console.error(e); }
-    try { sinkronisasiPenggunaSekutu_(); } catch(e) { console.error(e); }
-    return bangunUlangDatabase_();
+    try { rekonsiliasiSinkronBelanjaDanArusKas_(); } catch(e){}
+    try { sinkronPajakProyekLunas_(); } catch(e){}
+    try { sinkronInvoiceProyekSelesai_(); } catch(e){}
+    try { sinkronSemuaInvoiceLunasKeArusKas_(); } catch(e){}
+    try { sinkronisasiDividenProyekLunas_(); } catch(e){}
+    try { sinkronisasiPenggunaSekutu_(); } catch(e){}
+    const resBangun = bangunUlangDatabase_();
+    catatLogAktivitas_({
+      modul: 'Sistem',
+      aksi: 'SINKRON_DB',
+      targetId: '-',
+      ringkasan: 'Menjalankan sinkronisasi & verifikasi ulang struktur database serta modul terkait',
+      detail: resBangun,
+      sumber: 'Backend',
+      status: 'Berhasil'
+    });
+    return resBangun;
   });
 }
 // ===== AKHIR BLOK: SETUP & REBUILD DATABASE =====
@@ -191,8 +308,8 @@ function parseNominal_(val) {
     var partsD = s.split('.');
     if (partsD.length > 2) {
       s = s.replace(/\./g, '');
-    } else if (partsD.length === 2 && partsD[1] === '000') {
-      s = partsD[0] + '000';
+    } else if (partsD.length === 2 && /^\d{3}$/.test(partsD[1]) && partsD[0].length >= 1 && partsD[0].length <= 3) {
+      s = partsD[0] + partsD[1];
     }
   }
 
@@ -261,6 +378,9 @@ function bersihkanCacheSheet_(sheetName) {
     if (sheetName) {
       cache.remove(sheetName);
       cache.remove('sheet_' + sheetName);
+      if (sheetName === 'DataProposal') {
+        cache.remove('api_proposal_list_v1');
+      }
       if (_memCacheSheet) delete _memCacheSheet[sheetName];
     } else {
       const keys = [];
@@ -268,11 +388,11 @@ function bersihkanCacheSheet_(sheetName) {
         keys.push(s);
         keys.push('sheet_' + s);
       }
-      keys.push('DataSekutu', 'DataSekutu1', 'DataSekutu2', 'sheet_DataSekutu');
+      keys.push('DataSekutu', 'DataSekutu1', 'DataSekutu2', 'sheet_DataSekutu', 'api_proposal_list_v1');
       cache.removeAll(keys);
       _memCacheSheet = {};
     }
-  } catch(e) { console.error(e); }
+  } catch(e) {}
 }
 
 // Membaca data secara real-time dari Google Sheets dengan 2-Level Cache (Memory + ScriptCache)
@@ -294,7 +414,7 @@ function bacaSheet_(sheetName, forceRefresh) {
           return parsed;
         }
       }
-    } catch(eCache) { console.error(eCache); }
+    } catch(eCache) {}
   }
 
   const ss = getSS_();
@@ -347,7 +467,7 @@ function bacaSheet_(sheetName, forceRefresh) {
       cache.put('sheet_' + sheetName, jsonStr, 300);
       cache.put(sheetName, jsonStr, 300);
     }
-  } catch(ePut) { console.error(ePut); }
+  } catch(ePut) {}
 
   return result;
 }
@@ -378,9 +498,143 @@ function urutkanTerbaru_(arr, fieldTanggal) {
   return salinan;
 }
 
+let _aktorLogAktif = null;
+function setAktorLogAktif_(userObj) {
+  if (userObj && typeof userObj === 'object') {
+    _aktorLogAktif = {
+      username: userObj.username || userObj.Username || '-',
+      nama: userObj.nama || userObj.NamaLengkap || '-',
+      role: userObj.role || userObj.Role || '-'
+    };
+  }
+}
+
+function namaModulDariSheet_(sheetName) {
+  const map = {
+    DataProyek: 'Data Proyek',
+    ArusKas: 'Buku Arus Kas',
+    DataBelanjaProyek: 'Belanja Proyek',
+    DataInvoice: 'Invoice Tagihan',
+    DataAset: 'Daftar Aset',
+    DataPersediaan: 'Persediaan Barang',
+    DataProposal: 'Proposal Penawaran',
+    PencatatanModal: 'Pencatatan Modal',
+    PembagianKeuntungan: 'Pembagian Dividen',
+    PenarikanDividen: 'Penarikan Dividen',
+    DataPajak: 'Kewajiban Pajak',
+    DataSekutuPasif: 'Sekutu Pasif',
+    DataSekutuAktif: 'Sekutu Aktif',
+    Pengguna: 'Control User',
+    PengaturanWeb: 'Web Profil CV'
+  };
+  return map[sheetName] || sheetName;
+}
+
+function sanitasiDetailLog_(val, depth) {
+  const d = depth || 0;
+  if (val === null || val === undefined) return val;
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+  }
+  if (typeof val === 'string') {
+    if (val.startsWith('data:image/')) return '[Gambar Base64]';
+    if (val.length > 500) return val.slice(0, 500) + '... [terpotong]';
+    return val;
+  }
+  if (typeof val !== 'object') return val;
+  if (d > 3) return '[Objek]';
+  if (Array.isArray(val)) {
+    return val.slice(0, 20).map(item => sanitasiDetailLog_(item, d + 1));
+  }
+  const out = {};
+  const secretKeys = ['password', 'pass', 'apikey', 'api_key', 'token', 'jwt', 'secret'];
+  for (let k in val) {
+    if (!Object.prototype.hasOwnProperty.call(val, k)) continue;
+    const lowK = String(k).toLowerCase();
+    if (secretKeys.some(sk => lowK.includes(sk))) {
+      out[k] = '[DIRAHASIAKAN]';
+    } else {
+      out[k] = sanitasiDetailLog_(val[k], d + 1);
+    }
+  }
+  return out;
+}
+
+function formatDetailJsonLog_(obj) {
+  if (!obj) return '';
+  try {
+    let s = JSON.stringify(sanitasiDetailLog_(obj, 0));
+    if (s.length > 4000) s = s.slice(0, 3990) + '...}';
+    return s;
+  } catch (e) {
+    return String(obj).slice(0, 500);
+  }
+}
+
+function ringkasObjekLog_(sheetName, obj) {
+  if (!obj || typeof obj !== 'object') return '';
+  const rp = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+  if (sheetName === 'DataProyek') return `${obj.NamaProyek || '-'} (${obj.Status || '-'}, ${rp(obj.NilaiKontrak)})`;
+  if (sheetName === 'ArusKas') return `${obj.JenisArusKas || '-'} • ${obj.KategoriTransaksi || '-'} (${rp(obj.Nominal)})`;
+  if (sheetName === 'DataBelanjaProyek') return `${obj.KategoriKebutuhan || obj.Kategori || 'Belanja'} (${rp(obj.Nominal)})`;
+  if (sheetName === 'DataInvoice') return `${obj.NoInvoice || '-'} • ${obj.Kepada || '-'} (${rp(obj.TotalTagihan)}, ${obj.Status || '-'})`;
+  if (sheetName === 'DataAset') return `${obj.KodeAset ? obj.KodeAset + ' - ' : ''}${obj.NamaAset || '-'} (${rp(obj.HargaPerolehan)})`;
+  if (sheetName === 'DataPersediaan') return `${obj.KodeBarang ? obj.KodeBarang + ' - ' : ''}${obj.NamaBarang || '-'} (${obj.Jumlah || 0} ${obj.Satuan || ''})`;
+  if (sheetName === 'DataProposal') return `${obj.NoProposal ? obj.NoProposal + ' - ' : ''}${obj.JudulProposal || '-'} (${obj.Kategori || '-'}, ${obj.Status || 'Aktif'}, ${obj.NamaFile || 'Tanpa File'})`;
+  if (sheetName === 'PencatatanModal') return `${obj.JenisTransaksi || '-'} (${rp(obj.Nominal)})`;
+  if (sheetName === 'PembagianKeuntungan') return `${obj.JenisKeuntungan || '-'} (${rp(obj.NominalBagian)})`;
+  if (sheetName === 'PenarikanDividen') return `${obj.NamaSekutu || '-'} • ${obj.Status || '-'} (${rp(obj.Nominal)})`;
+  if (sheetName === 'DataPajak') return `${obj.JenisPajak || '-'} ${obj.MasaPajakBulan || ''} ${obj.MasaPajakTahun || ''} (${rp(obj.Nominal)}, ${obj.StatusPembayaran || '-'})`;
+  if (sheetName === 'DataSekutuPasif' || sheetName === 'DataSekutuAktif') return `${obj.NamaSekutu || '-'} (${obj.PersentaseBagiHasil || 0}%, ${obj.Status || '-'})`;
+  if (sheetName === 'Pengguna') return `${obj.Username || '-'} (${obj.NamaLengkap || '-'}, ${obj.Role || '-'})`;
+  if (sheetName === 'PengaturanWeb') return `${obj.NamaPerusahaan || 'Profil CV'}`;
+  return obj.Nama || obj.Keterangan || obj.ID || '';
+}
+
+function catatLogAktivitas_(entry) {
+  try {
+    const e = entry || {};
+    const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+    const now = new Date();
+    const waktuStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm:ss');
+    const aktor = e.aktor || _aktorLogAktif || { username: 'sistem', nama: 'Sistem Otomatis', role: 'Sistem' };
+    const newId = buatID_('LOG');
+    const detailStr = typeof e.detail === 'string' ? e.detail.slice(0, 4000) : formatDetailJsonLog_(e.detail);
+
+    const lock = LockService.getScriptLock();
+    const locked = lock.tryLock(3000);
+    try {
+      const sheet = dapatkanAtauBuatSheet_('LogAktivitas');
+      sheet.appendRow([
+        newId,
+        now,
+        waktuStr,
+        sanitasiFormula_(aktor.username || '-'),
+        sanitasiFormula_(aktor.nama || '-'),
+        sanitasiFormula_(aktor.role || '-'),
+        sanitasiFormula_(e.modul || 'Sistem'),
+        sanitasiFormula_(e.aksi || 'AKSI'),
+        sanitasiFormula_(e.targetId || '-'),
+        sanitasiFormula_(String(e.ringkasan || '').slice(0, 500)),
+        detailStr,
+        sanitasiFormula_(e.sumber || 'Backend'),
+        sanitasiFormula_(e.status || 'Berhasil')
+      ]);
+      bersihkanCacheSheet_('LogAktivitas');
+    } finally {
+      if (locked) {
+        try { lock.releaseLock(); } catch (errRel) { }
+      }
+    }
+  } catch (errLog) {
+    console.error('Gagal mencatat log aktivitas:', errLog);
+  }
+}
+
 function tambahData_(sheetName, dataObj) {
   const lock = LockService.getScriptLock();
   lock.waitLock(5000);
+  let res = null;
   try {
     const sheet = dapatkanAtauBuatSheet_(sheetName);
     let headers = [];
@@ -414,7 +668,7 @@ function tambahData_(sheetName, dataObj) {
     }
     sheet.appendRow(row);
     
-    let res = {};
+    res = {};
     headers.forEach((h, i) => {
       let val = row[i];
       if (val instanceof Date) {
@@ -424,15 +678,32 @@ function tambahData_(sheetName, dataObj) {
     });
 
     bersihkanCacheSheet_(sheetName);
-    return res;
   } finally {
     lock.releaseLock();
   }
+
+  if (sheetName !== 'LogAktivitas' && res) {
+    const modulNama = namaModulDariSheet_(sheetName);
+    catatLogAktivitas_({
+      modul: modulNama,
+      aksi: 'TAMBAH',
+      targetId: res.ID || '-',
+      ringkasan: `Menambah ${modulNama}: ${ringkasObjekLog_(sheetName, res)}`,
+      detail: { sesudah: res },
+      sumber: 'Backend',
+      status: 'Berhasil'
+    });
+  }
+  return res;
 }
 
 function ubahData_(sheetName, id, dataObj) {
   const lock = LockService.getScriptLock();
   lock.waitLock(5000);
+  let res = null;
+  let beforeSnap = null;
+  let changedFields = {};
+  let targetSheetFinal = sheetName;
   try {
     const sheet = dapatkanAtauBuatSheet_(sheetName);
     if (!sheet || sheet.getLastRow() <= 1) {
@@ -446,6 +717,15 @@ function ubahData_(sheetName, id, dataObj) {
 
     for (let i = 1; i < data.length; i++) {
       if (data[i][colToSearch] === id) {
+        beforeSnap = {};
+        headers.forEach((h, idx) => {
+          let bv = data[i][idx];
+          if (bv instanceof Date) {
+            bv = Utilities.formatDate(bv, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+          }
+          beforeSnap[h] = bv;
+        });
+
         for (let j = 0; j < headers.length; j++) {
           const h = headers[j];
           if (h !== 'ID' && h !== 'Dibuat') {
@@ -459,12 +739,15 @@ function ubahData_(sheetName, id, dataObj) {
             if (val !== undefined) {
               const safeVal = sanitasiFormula_(val);
               sheet.getRange(i + 1, j + 1).setValue(safeVal);
+              if (String(beforeSnap[h]) !== String(val)) {
+                changedFields[h] = { sebelum: beforeSnap[h], sesudah: val };
+              }
               data[i][j] = val;
             }
           }
         }
         bersihkanCacheSheet_(sheetName);
-        let res = {};
+        res = {};
         headers.forEach((h, idx) => {
           let val = data[i][idx];
           if (val instanceof Date) {
@@ -472,50 +755,84 @@ function ubahData_(sheetName, id, dataObj) {
           }
           res[h] = val;
         });
-        return res;
+        break;
       }
     }
 
     // Fallback jika ID sekutu ada di pasangan sheet sekutu yang lain (Pasif / Aktif)
-    const pasanganSekutu = sheetName === 'DataSekutuPasif' ? 'DataSekutuAktif' : (sheetName === 'DataSekutuAktif' ? 'DataSekutuPasif' : null);
-    if (pasanganSekutu) {
-      const sAlt = getSS_().getSheetByName(pasanganSekutu);
-      if (sAlt && sAlt.getLastRow() > 1) {
-        const dAlt = sAlt.getDataRange().getValues();
-        const hAlt = dAlt[0];
-        for (let rowIdx = 1; rowIdx < dAlt.length; rowIdx++) {
-          if (dAlt[rowIdx][0] === id) {
-            for (let colIdx = 0; colIdx < hAlt.length; colIdx++) {
-              const h = hAlt[colIdx];
-              if (h !== 'ID' && h !== 'Dibuat' && dataObj[h] !== undefined) {
-                sAlt.getRange(rowIdx + 1, colIdx + 1).setValue(dataObj[h]);
-                dAlt[rowIdx][colIdx] = dataObj[h];
+    if (!res) {
+      const pasanganSekutu = sheetName === 'DataSekutuPasif' ? 'DataSekutuAktif' : (sheetName === 'DataSekutuAktif' ? 'DataSekutuPasif' : null);
+      if (pasanganSekutu) {
+        const sAlt = getSS_().getSheetByName(pasanganSekutu);
+        if (sAlt && sAlt.getLastRow() > 1) {
+          const dAlt = sAlt.getDataRange().getValues();
+          const hAlt = dAlt[0];
+          for (let rowIdx = 1; rowIdx < dAlt.length; rowIdx++) {
+            if (dAlt[rowIdx][0] === id) {
+              targetSheetFinal = pasanganSekutu;
+              beforeSnap = {};
+              hAlt.forEach((h, idx) => {
+                let bv = dAlt[rowIdx][idx];
+                if (bv instanceof Date) {
+                  bv = Utilities.formatDate(bv, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+                }
+                beforeSnap[h] = bv;
+              });
+              for (let colIdx = 0; colIdx < hAlt.length; colIdx++) {
+                const h = hAlt[colIdx];
+                if (h !== 'ID' && h !== 'Dibuat' && dataObj[h] !== undefined) {
+                  sAlt.getRange(rowIdx + 1, colIdx + 1).setValue(dataObj[h]);
+                  if (String(beforeSnap[h]) !== String(dataObj[h])) {
+                    changedFields[h] = { sebelum: beforeSnap[h], sesudah: dataObj[h] };
+                  }
+                  dAlt[rowIdx][colIdx] = dataObj[h];
+                }
               }
+              bersihkanCacheSheet_(pasanganSekutu);
+              res = {};
+              hAlt.forEach((h, idx) => {
+                let val = dAlt[rowIdx][idx];
+                if (val instanceof Date) {
+                  val = Utilities.formatDate(val, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+                }
+                res[h] = val;
+              });
+              break;
             }
-            bersihkanCacheSheet_(pasanganSekutu);
-            let res = {};
-            hAlt.forEach((h, idx) => {
-              let val = dAlt[rowIdx][idx];
-              if (val instanceof Date) {
-                val = Utilities.formatDate(val, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
-              }
-              res[h] = val;
-            });
-            return res;
           }
         }
       }
     }
 
-    throw new Error("Data dengan ID " + id + " tidak ditemukan di database.");
+    if (!res) {
+      throw new Error("Data dengan ID " + id + " tidak ditemukan di database.");
+    }
   } finally {
     lock.releaseLock();
   }
+
+  if (targetSheetFinal !== 'LogAktivitas' && res) {
+    const modulNama = namaModulDariSheet_(targetSheetFinal);
+    const jmlUbah = Object.keys(changedFields).length;
+    catatLogAktivitas_({
+      modul: modulNama,
+      aksi: 'UBAH',
+      targetId: id || '-',
+      ringkasan: `Mengubah ${modulNama}: ${ringkasObjekLog_(targetSheetFinal, res)} (${jmlUbah} kolom diubah)`,
+      detail: { perubahan: changedFields, sebelum: beforeSnap, sesudah: res },
+      sumber: 'Backend',
+      status: 'Berhasil'
+    });
+  }
+  return res;
 }
 
 function hapusData_(sheetName, id) {
   const lock = LockService.getScriptLock();
   lock.waitLock(5000);
+  let deleted = false;
+  let beforeSnap = null;
+  let targetSheetFinal = sheetName;
   try {
     const sheet = dapatkanAtauBuatSheet_(sheetName);
     if (sheet && sheet.getLastRow() > 1) {
@@ -526,33 +843,71 @@ function hapusData_(sheetName, id) {
 
       for (let i = 1; i < data.length; i++) {
         if (data[i][colToSearch] === id) {
+          beforeSnap = {};
+          headers.forEach((h, idx) => {
+            let bv = data[i][idx];
+            if (bv instanceof Date) {
+              bv = Utilities.formatDate(bv, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+            }
+            beforeSnap[h] = bv;
+          });
           sheet.deleteRow(i + 1);
           bersihkanCacheSheet_(sheetName);
-          return true;
+          deleted = true;
+          break;
         }
       }
     }
 
     // Fallback pencarian hapus pada sheet pasangan sekutu
-    const pasanganSekutu = sheetName === 'DataSekutuPasif' ? 'DataSekutuAktif' : (sheetName === 'DataSekutuAktif' ? 'DataSekutuPasif' : null);
-    if (pasanganSekutu) {
-      const sAlt = getSS_().getSheetByName(pasanganSekutu);
-      if (sAlt && sAlt.getLastRow() > 1) {
-        const dAlt = sAlt.getDataRange().getValues();
-        for (let j = 1; j < dAlt.length; j++) {
-          if (dAlt[j][0] === id) {
-            sAlt.deleteRow(j + 1);
-            bersihkanCacheSheet_(pasanganSekutu);
-            return true;
+    if (!deleted) {
+      const pasanganSekutu = sheetName === 'DataSekutuPasif' ? 'DataSekutuAktif' : (sheetName === 'DataSekutuAktif' ? 'DataSekutuPasif' : null);
+      if (pasanganSekutu) {
+        const sAlt = getSS_().getSheetByName(pasanganSekutu);
+        if (sAlt && sAlt.getLastRow() > 1) {
+          const dAlt = sAlt.getDataRange().getValues();
+          const hAlt = dAlt[0];
+          for (let j = 1; j < dAlt.length; j++) {
+            if (dAlt[j][0] === id) {
+              targetSheetFinal = pasanganSekutu;
+              beforeSnap = {};
+              hAlt.forEach((h, idx) => {
+                let bv = dAlt[j][idx];
+                if (bv instanceof Date) {
+                  bv = Utilities.formatDate(bv, Session.getScriptTimeZone(), h === 'Dibuat' ? "yyyy-MM-dd HH:mm:ss" : "yyyy-MM-dd");
+                }
+                beforeSnap[h] = bv;
+              });
+              sAlt.deleteRow(j + 1);
+              bersihkanCacheSheet_(pasanganSekutu);
+              deleted = true;
+              break;
+            }
           }
         }
       }
     }
 
-    throw new Error("Data dengan ID " + id + " tidak ditemukan di database.");
+    if (!deleted) {
+      throw new Error("Data dengan ID " + id + " tidak ditemukan di database.");
+    }
   } finally {
     lock.releaseLock();
   }
+
+  if (targetSheetFinal !== 'LogAktivitas' && deleted) {
+    const modulNama = namaModulDariSheet_(targetSheetFinal);
+    catatLogAktivitas_({
+      modul: modulNama,
+      aksi: 'HAPUS',
+      targetId: id || '-',
+      ringkasan: `Menghapus ${modulNama}: ${ringkasObjekLog_(targetSheetFinal, beforeSnap)}`,
+      detail: { terhapus: beforeSnap },
+      sumber: 'Backend',
+      status: 'Berhasil'
+    });
+  }
+  return true;
 }
 
 function respon(fn) {
@@ -568,4 +923,85 @@ function respon(fn) {
     return { ok: false, pesan: msg || "Terjadi kesalahan pada sistem." };
   }
 }
+function dapatkanAtauBuatSubfolderDrive_(parentFolder, namaFolder) {
+  const it = parentFolder.getFoldersByName(namaFolder);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f && !f.isTrashed()) return f;
+  }
+  return parentFolder.createFolder(namaFolder);
+}
+
+function dapatkanFolderDriveMenu_(namaMenu) {
+  const menuClean = String(namaMenu || 'Umum')
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Umum';
+  const cacheKey = 'DRIVE_FOLDER_APPSCRIPT_PORTALBSU_' + menuClean.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  const props = PropertiesService.getScriptProperties();
+  const savedId = String(props.getProperty(cacheKey) || '').trim();
+
+  if (savedId) {
+    try {
+      const f = DriveApp.getFolderById(savedId);
+      if (f && !f.isTrashed() && f.getName() === menuClean) {
+        const p1 = f.getParents();
+        if (p1.hasNext()) {
+          const parentPortal = p1.next();
+          if (parentPortal && !parentPortal.isTrashed() && parentPortal.getName() === 'PortalBSU') {
+            const p2 = parentPortal.getParents();
+            if (p2.hasNext()) {
+              const parentAppScript = p2.next();
+              if (parentAppScript && !parentAppScript.isTrashed() && parentAppScript.getName() === 'AppScript') {
+                return f;
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  const root = DriveApp.getRootFolder();
+  const folderAppScript = dapatkanAtauBuatSubfolderDrive_(root, 'AppScript');
+  const folderPortalBSU = dapatkanAtauBuatSubfolderDrive_(folderAppScript, 'PortalBSU');
+  const folderMenu = dapatkanAtauBuatSubfolderDrive_(folderPortalBSU, menuClean);
+  try { props.setProperty(cacheKey, folderMenu.getId()); } catch (e) {}
+  return folderMenu;
+}
+
+function buatNamaFileDariJudul_(judul, extOrNamaAsli, fallbackNama) {
+  const rawExt = String(extOrNamaAsli || '').trim();
+  let ext = '';
+  if (rawExt.includes('.')) {
+    ext = rawExt.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+  } else {
+    ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  let base = String(judul || '')
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+
+  if (!base) {
+    const fb = String(fallbackNama || 'Dokumen')
+      .replace(/[\x00-\x1F\x7F]/g, '')
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (ext && fb.toLowerCase().endsWith('.' + ext)) {
+      base = fb.slice(0, -(ext.length + 1)).trim();
+    } else {
+      base = fb || 'Dokumen';
+    }
+  }
+
+  if (base.length > 150) base = base.slice(0, 150).trim();
+  if (!ext) return base;
+  if (base.toLowerCase().endsWith('.' + ext)) return base;
+  return base + '.' + ext;
+}
+
 // ===== AKHIR BLOK: HELPER =====

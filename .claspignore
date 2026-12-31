@@ -1,7 +1,7 @@
 # Ignore everything by default
 **/**
 
-# Whitelist Google Apps Script app files
+# Whitelist backend Google Apps Script files (rootDir: backend)
 !appsscript.json
 !Database.js
 !Auth.js
@@ -9,15 +9,6 @@
 !Keuangan.js
 !Dividen.js
 !Master.js
-!Index.html
-!LandingPage.html
-!Login.html
-!Admin.html
-!Modal.html
-!Style.html
-!ScriptCore.html
-!ScriptProyek.html
-!ScriptFinansial.html
-!ScriptDividen.html
-!ScriptMaster.html
-
+!Proposal.js
+!AI.js
+!ApiRouter.js

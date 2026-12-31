@@ -610,7 +610,9 @@ function hitungTotalKasDariSatuan() {
     const total = qty * harga;
     const elNom = document.getElementById('kas-nom');
     if (elNom && total > 0) {
-        elNom.value = Number.isInteger(total) ? total : total.toFixed(2).replace(/\.?0+$/, '');
+        elNom.value = typeof formatAngkaInput === 'function'
+            ? formatAngkaInput(total)
+            : (Number.isInteger(total) ? total : total.toFixed(2).replace(/\.?0+$/, ''));
     }
 }
 
@@ -693,6 +695,22 @@ async function muatModal(force = false) {
                 if (dataModalCache) renderTabelModal(dataModalCache);
             });
         }
+        if (!Array.isArray(dataAsetCache) || dataAsetCache.length === 0) {
+            panggil('getAset', state.token).then(a => {
+                if (Array.isArray(a)) {
+                    dataAsetCache = urutkanDataTerbaru(a, 'TanggalPerolehan');
+                    perbaruiInfoModalKerjaTunai();
+                }
+            }).catch(() => {});
+        }
+        if (!Array.isArray(dataPersediaanCache) || dataPersediaanCache.length === 0) {
+            panggil('getPersediaan', state.token).then(pr => {
+                if (Array.isArray(pr)) {
+                    dataPersediaanCache = urutkanDataTerbaru(pr, 'TanggalMasuk');
+                    perbaruiInfoModalKerjaTunai();
+                }
+            }).catch(() => {});
+        }
         const res = await panggil('getModal', state.token);
         lastModalFetchTime = Date.now();
         dataModalCache = urutkanDataTerbaru(Array.isArray(res) ? res : [], 'Tanggal');
@@ -743,6 +761,43 @@ function renderTabelModal(data) {
     }).join('');
     aturRoleTampilan();
     saringModal();
+}
+
+function perbaruiInfoModalKerjaTunai(saldoModalBersihOverride) {
+    const elVal = document.getElementById('modal-kerja-tunai');
+    const elSub = document.getElementById('modal-kerja-tunai-sub');
+    if (!elVal) return;
+
+    let modalBersih = saldoModalBersihOverride;
+    if (modalBersih === undefined || modalBersih === null) {
+        let totS = 0;
+        let totT = 0;
+        (dataModalCache || []).forEach(m => {
+            const nom = parseNominal(m.Nominal);
+            if (String(m.JenisTransaksi || '').toLowerCase().includes('setoran')) totS += nom;
+            else totT += nom;
+        });
+        modalBersih = totS - totT;
+    }
+
+    let totalAset = 0;
+    (Array.isArray(dataAsetCache) ? dataAsetCache : []).forEach(a => {
+        totalAset += Number(a.HargaPerolehan) || 0;
+    });
+
+    let totalStok = 0;
+    (Array.isArray(dataPersediaanCache) ? dataPersediaanCache : []).forEach(pr => {
+        totalStok += Number(pr.TotalNilai) || 0;
+    });
+
+    const totalTerikat = totalAset + totalStok;
+    const sisaTunai = modalBersih - totalTerikat;
+
+    elVal.textContent = formatRp(sisaTunai);
+    elVal.style.color = sisaTunai >= 0 ? '#D97706' : '#DC2626';
+    if (elSub) {
+        elSub.textContent = `Terikat Aset & Stok: ${formatRp(totalTerikat)}`;
+    }
 }
 
 function saringModal() {
@@ -797,6 +852,8 @@ function saringModal() {
 
     const elBersih = document.getElementById('modal-saldo-bersih');
     if (elBersih) elBersih.textContent = formatRp(modalBersih);
+
+    perbaruiInfoModalKerjaTunai(modalBersih);
 
     baris.forEach(tr => {
         if (tr.children.length === 1 && tr.firstElementChild && tr.firstElementChild.hasAttribute('colspan')) return;
@@ -1393,12 +1450,40 @@ async function bukaFormInvoice(data = null) {
     bukaModal('modal-invoice');
 }
 
-function autoIsiProyekInvoice(idProyek) {
+async function autoIsiProyekInvoice(idProyek) {
     if (!idProyek || !dataProyekCache) return;
     const p = dataProyekCache.find(x => x.ID === idProyek);
     if (p) {
         if (p.Klien) document.getElementById('invoice-kepada').value = p.Klien;
         if (p.NamaProyek) document.getElementById('invoice-pekerjaan').value = p.NamaProyek;
+
+        try {
+            const belanjaList = await panggil('getBelanjaProyek', state.token, idProyek);
+            const tbody = document.getElementById('tbody-input-items-invoice');
+            if (tbody && Array.isArray(belanjaList) && belanjaList.length > 0) {
+                tbody.innerHTML = '';
+                let totalBelanja = 0;
+                belanjaList.forEach(b => {
+                    const desk = String(b.Keterangan || b.Uraian || '')
+                        .replace(/\[KAS:[^\]]+\]/g, '')
+                        .replace(/\[BELANJA:[^\]]+\]/g, '')
+                        .replace(/\[PROYEK:[^\]]+\]/g, '')
+                        .replace(/\[SUMBER:[^\]]+\]/g, '')
+                        .replace(/\[PERSEDIAAN:[^\]]+\]/g, '')
+                        .trim() || b.KategoriKebutuhan || 'Belanja Proyek';
+                    const qty = Number(b.Jumlah) > 0 ? Number(b.Jumlah) : 1;
+                    const nom = Number(b.Nominal) || 0;
+                    const harga = Number(b.HargaSatuan) > 0 ? Number(b.HargaSatuan) : (qty > 0 ? Number((nom / qty).toFixed(2)) : nom);
+                    totalBelanja += nom;
+                    tambahBarisItemInvoice({ deskripsi: desk, qty: qty, harga: harga });
+                });
+                const nilaiKontrak = Number(p.NilaiKontrak) || 0;
+                const selisih = Number((nilaiKontrak - totalBelanja).toFixed(2));
+                if (selisih > 0) {
+                    tambahBarisItemInvoice({ deskripsi: `Jasa & Pelaksanaan Proyek: ${p.NamaProyek}`, qty: 1, harga: selisih });
+                }
+            }
+        } catch (e) {}
     }
 }
 
@@ -1410,6 +1495,7 @@ function tambahBarisItemInvoice(item = null) {
     const descVal = item ? esc(item.deskripsi || item.Deskripsi || '') : '';
     const qtyVal = item ? (Number(item.qty || item.Qty) || 1) : 1;
     const hargaVal = item ? (Number(item.harga || item.Harga || item.HargaSatuan) || 0) : 0;
+    const hargaFormatted = typeof formatAngkaInput === 'function' ? formatAngkaInput(hargaVal) : hargaVal;
     const totalVal = qtyVal * hargaVal;
 
     tr.innerHTML = `
@@ -1421,7 +1507,7 @@ function tambahBarisItemInvoice(item = null) {
             <input type="text" inputmode="decimal" class="input p-2 text-sm text-center item-qty" value="${qtyVal}" oninput="hitungTotalInvoice()" required>
         </td>
         <td>
-            <input type="text" inputmode="decimal" class="input p-2 text-sm text-right item-harga" value="${hargaVal}" oninput="hitungTotalInvoice()" required>
+            <input type="text" inputmode="decimal" class="input p-2 text-sm text-right item-harga" value="${hargaFormatted}" oninput="hitungTotalInvoice()" required>
         </td>
         <td class="text-right font-bold item-total-display" style="vertical-align: middle;">
             ${formatRp(totalVal)}
@@ -1616,6 +1702,10 @@ function bukaCetakInvoice(idInvoice) {
 }
 
 function cetakDokumenInvoice() {
+    if (typeof kirimLogAktivitasFrontend === 'function') {
+        const noInv = document.getElementById('print-noinv') ? document.getElementById('print-noinv').textContent : '-';
+        kirimLogAktivitasFrontend('Invoice Tagihan', 'CETAK_PDF', 'Mencetak Invoice ' + noInv, { noInvoice: noInv }, noInv);
+    }
     window.print();
 }
 // ===== AKHIR BLOK: M9_INVOICE =====

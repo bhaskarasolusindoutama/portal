@@ -1083,11 +1083,19 @@ async function simpanDataPenarikanDividen(e) {
             Keterangan: keterangan
         });
 
-        const pesanSukses = idEdit
+        let pesanSukses = idEdit
             ? 'Perubahan penarikan dividen berhasil disimpan dan perhitungan saldo diperbarui!'
             : ((!isUserAdmin || (res && res.status === 'Menunggu Persetujuan'))
                 ? 'Pengajuan penarikan dividen berhasil dikirim! Menunggu persetujuan Admin.'
                 : 'Penarikan dividen berhasil disimpan dan otomatis dicatat ke Arus Kas!');
+
+        if (!idEdit && res && res.waNotif) {
+            if (res.waNotif.terkirim) {
+                pesanSukses += ' Notifikasi WhatsApp telah dikirim ke Admin.';
+            } else if (res.waNotif.waUrl && res.waNotif.mode === 'manual') {
+                try { window.open(res.waNotif.waUrl, '_blank', 'noopener'); } catch (eWaWin) {}
+            }
+        }
 
         tampilToast(pesanSukses, 'sukses');
         tutupModal('modal-penarikan-dividen');

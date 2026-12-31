@@ -1,6 +1,6 @@
 {
   "scriptId": "16rpIj9WNCazBQ3Wk2SdxIQh83dt1B60ZwTa752BJb1QkNCwzpjE-n1Cz",
-  "rootDir": "",
+  "rootDir": "backend",
   "scriptExtensions": [
     ".js",
     ".gs"
@@ -17,7 +17,10 @@
     "Proyek.js",
     "Keuangan.js",
     "Dividen.js",
-    "Master.js"
+    "Master.js",
+    "AI.js",
+    "Proposal.js",
+    "ApiRouter.js"
   ],
   "skipSubdirectories": false
 }

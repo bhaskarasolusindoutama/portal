@@ -996,10 +996,24 @@ function bukaMenu(idMenu, elNav) {
         elNav = document.querySelector(`.nav-item[onclick*="m1-dashboard"]`);
     }
 
-    // Sembunyikan semua menu
-    document.querySelectorAll('.menu-section').forEach(el => el.classList.add('sembunyi'));
+    // Sembunyikan semua menu & picu animasi transisi smooth pada menu tujuan
+    document.querySelectorAll('.menu-section').forEach(el => {
+        el.classList.add('sembunyi');
+        el.classList.remove('menu-transisi-masuk');
+    });
     const menuEl = document.getElementById(idMenu);
-    if (menuEl) menuEl.classList.remove('sembunyi');
+    if (menuEl) {
+        menuEl.classList.remove('sembunyi');
+        void menuEl.offsetWidth;
+        menuEl.classList.add('menu-transisi-masuk');
+        menuEl.addEventListener('animationend', function onAnimEnd() {
+            menuEl.classList.remove('menu-transisi-masuk');
+            menuEl.removeEventListener('animationend', onAnimEnd);
+        });
+    }
+    try {
+        if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (eScroll) {}
     
     // Simpan menu terakhir ke localStorage jika berada di app
     try {

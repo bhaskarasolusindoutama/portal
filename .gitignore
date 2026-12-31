@@ -4,6 +4,11 @@ playwright-report/
 test-results/
 Berikut adalah hasil audit lengkap comit.txt
 
+# Backend Google Apps Script (hanya di lokal & Apps Script, tidak di-upload ke GitHub)
+backend/
+/*.js
+tests/
+
 # Secrets & credentials (never commit)
 .clasprc.json
 *.clasprc.json

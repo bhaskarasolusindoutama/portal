@@ -1200,7 +1200,7 @@ async function bukaFormUser(data = null) {
         document.getElementById('user-check-aktif').checked = false;
         document.getElementById('user-persen-aktif').value = '';
         document.getElementById('label-user-password').textContent = 'Password Akun';
-        document.getElementById('helper-user-password').innerHTML = 'Default: <strong>password123</strong> jika dikosongkan pada user baru.';
+        document.getElementById('helper-user-password').innerHTML = 'Wajib diisi minimal 4 karakter untuk akun baru.';
         toggleSekutuInput();
     } else {
         document.getElementById('judul-modal-user').textContent = 'Ubah Pengguna & Hak Akses';

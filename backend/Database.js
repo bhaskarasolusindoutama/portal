@@ -54,11 +54,13 @@ function bangunUlangDatabase_() {
   // agar akun yang sengaja dihapus oleh pengguna tidak pernah dibuat ulang.
   const sheetPengguna = ss.getSheetByName('Pengguna');
   if (sheetPengguna && sheetPengguna.getLastRow() <= 1) {
+    const props = PropertiesService.getScriptProperties();
+    const initPass = String(props.getProperty('INIT_ADMIN_PASSWORD') || '').trim() || Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     sheetPengguna.appendRow([
       buatID_('USR'),
       new Date(),
       'adminutama',
-      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'password123').map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0')).join(''),
+      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, initPass).map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0')).join(''),
       'Administrator Utama',
       'Admin Utama',
       '',

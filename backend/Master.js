@@ -1181,9 +1181,7 @@ function simpanPengguna(token, data) {
       payloadUser.Password = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pwdStr)
         .map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0')).join('');
     } else if (!data.ID) {
-      // Default password jika user baru dibuat tanpa password
-      payloadUser.Password = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'password123')
-        .map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0')).join('');
+      throw new Error("Password wajib diisi (minimal 4 karakter) untuk pengguna baru");
     }
 
     // 1. Sinkronisasi Sekutu Pasif

@@ -1,0 +1,14 @@
+# Dependencies & test artifacts
+node_modules/
+playwright-report/
+test-results/
+
+# Secrets & credentials (never commit)
+.clasprc.json
+*.clasprc.json
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
